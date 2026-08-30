@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rolife TGB 북눅 시리즈 정리</title>
+<style>
+  :root{
+    --paper:#EFE6D4;
+    --paper-2:#E4D8C2;
+    --ink:#2A211B;
+    --ink-soft:#6A5A4C;
+    --shelf:#4A382C;
+    --glow:#E0912F;
+    --sakura:#C4738A;
+    --moss:#6C7D5B;
+    --line:rgba(42,33,27,.16);
+    --card:#F7F1E4;
+    --radius:3px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Apple SD Gothic Neo","Noto Serif KR",serif;
+    line-height:1.6;
+    transition:background .5s ease,color .5s ease;
+  }
+  .wrap{max-width:940px;margin:0 auto;padding:28px 18px 72px;}
+
+  /* ---- header ---- */
+  header{
+    border-bottom:2px solid var(--ink);
+    padding-bottom:18px;margin-bottom:6px;
+  }
+  .eyebrow{
+    font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;
+    font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--ink-soft);margin:0 0 10px;
+  }
+  h1{
+    font-size:clamp(30px,7vw,50px);
+    line-height:1.05;margin:0 0 12px;font-weight:600;letter-spacing:-.01em;
+  }
+  h1 em{font-style:italic;color:var(--glow);}
+  .lede{margin:0;max-width:56ch;color:var(--ink-soft);font-size:15px;}
+
+  /* ---- controls ---- */
+  .controls{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    padding:16px 0 22px;border-bottom:1px solid var(--line);margin-bottom:26px;
+  }
+  button{
+    font:inherit;font-size:13px;cursor:pointer;
+    padding:7px 13px;border:1px solid var(--ink);border-radius:var(--radius);
+    background:transparent;color:var(--ink);
+    transition:background .18s,color .18s;
+  }
+  button:hover{background:var(--ink);color:var(--paper);}
+  button[aria-pressed="true"]{background:var(--ink);color:var(--paper);}
+  button:focus-visible{outline:2px solid var(--glow);outline-offset:2px;}
+  .spacer{flex:1 1 auto;}
+  #lamp{border-color:var(--glow);color:var(--glow);}
+  #lamp:hover,#lamp[aria-pressed="true"]{background:var(--glow);color:#221A12;}
+
+  /* ---- legend ---- */
+  .legend{
+    display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-soft);
+    margin:-10px 0 26px;
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .d-free{background:var(--moss);}
+  .d-some{background:var(--glow);}
+  .d-need{background:var(--sakura);}
+
+  /* ---- shelf / cards ---- */
+  .shelf{display:grid;gap:14px;}
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-left:5px solid var(--shelf);
+    border-radius:var(--radius);
+    padding:16px 18px;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:10px;
+    transition:box-shadow .4s ease,border-color .4s ease,background .5s ease;
+  }
+  .card[data-glue="free"]{border-left-color:var(--moss);}
+  .card[data-glue="some"]{border-left-color:var(--glow);}
+  .card[data-glue="need"]{border-left-color:var(--sakura);}
+  .card.pick{box-shadow:inset 0 0 0 1px var(--glow);}
+
+  .card-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .code{
+    font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;
+    font-size:11px;letter-spacing:.1em;
+    background:var(--ink);color:var(--paper);
+    padding:3px 7px;border-radius:2px;
+  }
+  .name{font-size:20px;font-weight:600;margin:0;line-height:1.2;}
+  .name small{
+    display:block;font-size:11px;font-weight:400;letter-spacing:.06em;
+    color:var(--ink-soft);text-transform:uppercase;
+    font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;margin-top:3px;
+  }
+  .desc{margin:0;font-size:14px;color:var(--ink-soft);}
+
+  .specs{
+    display:flex;flex-wrap:wrap;gap:6px 18px;
+    font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;
+    font-size:11.5px;color:var(--ink-soft);
+    padding-top:8px;border-top:1px dotted var(--line);
+  }
+  .specs b{color:var(--ink);font-weight:600;}
+  .specs .na{opacity:.45;}
+
+  .tag{
+    display:inline-block;font-size:11px;letter-spacing:.04em;
+    padding:2px 8px;border-radius:999px;border:1px solid currentColor;
+  }
+  .t-free{color:var(--moss);}
+  .t-some{color:var(--glow);}
+  .t-need{color:var(--sakura);}
+
+  /* difficulty bars — 조명 눈금 */
+  .diff{display:inline-flex;gap:3px;vertical-align:-1px;}
+  .diff i{width:12px;height:5px;background:var(--line);border-radius:1px;display:block;}
+  .diff i.on{background:var(--glow);}
+
+  /* ---- night mode ---- */
+  body.night{background:#1A1512;color:#E7DCC9;}
+  body.night .card{background:#241D18;border-color:rgba(224,145,47,.16);}
+  body.night .name{color:#F3E8D5;}
+  body.night .desc,body.night .specs,body.night .lede,body.night .legend{color:#A8967F;}
+  body.night .specs b{color:#EFE0C8;}
+  body.night .code{background:var(--glow);color:#1A1512;}
+  body.night header{border-bottom-color:rgba(224,145,47,.4);}
+  body.night button{border-color:#A8967F;color:#E7DCC9;}
+  body.night button:hover,body.night button[aria-pressed="true"]{background:#E7DCC9;color:#1A1512;}
+  body.night .card[data-lit="1"]{box-shadow:0 0 26px -6px rgba(224,145,47,.5);}
+  body.night footer{border-top-color:rgba(224,145,47,.3);}
+
+  /* ---- notes ---- */
+  footer{
+    margin-top:44px;padding-top:22px;border-top:2px solid var(--ink);
+    font-size:13.5px;color:var(--ink-soft);
+  }
+  footer h2{font-size:17px;color:var(--ink);margin:0 0 10px;}
+  body.night footer h2{color:#F3E8D5;}
+  footer ul{margin:0 0 22px;padding-left:18px;}
+  footer li{margin-bottom:7px;}
+  .caveat{
+    font-size:12px;border-left:2px solid var(--sakura);
+    padding-left:12px;margin-top:6px;
+  }
+
+  @media (min-width:620px){
+    .card{grid-template-columns:1fr;padding:18px 22px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Rolife · Book Nook &amp; Wonderland</p>
+  <h1>TGB 시리즈<br><em>북눅</em> 전체 정리</h1>
+  <p class="lede">책장 사이에 끼워 넣는 미니어처 디오라마 키트. 조립 난이도와 본드 필요 여부를 기준으로 정리했습니다. 스펙이 확인되지 않은 항목은 <span class="na">—</span> 로 표시했습니다.</p>
+</header>
+
+<div class="controls">
+  <button data-filter="all" aria-pressed="true">전체</button>
+  <button data-filter="free">무본드</button>
+  <button data-filter="easy">입문용</button>
+  <button data-filter="pick">추천</button>
+  <span class="spacer"></span>
+  <button id="lamp" aria-pressed="false">🔆 야간 모드</button>
+</div>
+
+<div class="legend">
+  <span><i class="dot d-free"></i> 무본드 명시</span>
+  <span><i class="dot d-some"></i> 소량 권장</span>
+  <span><i class="dot d-need"></i> 본드 필요</span>
+</div>
+
+<div class="shelf" id="shelf">
+
+  <article class="card" data-glue="need" data-level="4" data-lit="1">
+    <div class="card-head"><span class="code">TGB01</span>
+      <h2 class="name">사쿠라 덴샤<small>Sakura Densya</small></h2></div>
+    <p class="desc">봄날 도쿄의 전차역. 벚꽃 아래 정차한 통근 전차가 중심이고, 상점 파사드·강·플랫폼이 겹겹의 깊이로 배치됩니다. 시리즈 최다 피스이자 대표작.</p>
+    <div class="specs">
+      <span><b>340</b> 피스</span>
+      <span><b>6시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span>
+      <span><b>190×115×220</b>mm</span>
+      <span>LED · AAA 2</span>
+      <span class="tag t-need">본드 필요</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="need" data-level="4" data-lit="1">
+    <div class="card-head"><span class="code">TGB02</span>
+      <h2 class="name">선샤인 타운<small>Sunshine Town</small></h2></div>
+    <p class="desc">커다란 벽시계가 걸린 유럽풍 골목. 서점·카페 간판, 계단, 우체통, 고양이 두 마리가 숨어 있습니다. 유리 지붕으로 빛이 들어오는 구조.</p>
+    <div class="specs">
+      <span><b>246</b> 피스</span>
+      <span><b>5~7시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span>
+      <span><b>185×100×242</b>mm</span>
+      <span>LED 터치</span>
+      <span class="tag t-need">본드 필요</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-level="4" data-lit="1">
+    <div class="card-head"><span class="code">TGB03</span>
+      <h2 class="name">매직 하우스<small>Magic House</small></h2></div>
+    <p class="desc">마법사만 들어갈 수 있는 골목. 지팡이·물약 같은 마법 용품점이 늘어선 구성으로, 판타지 소설 옆에 두기 좋습니다.</p>
+    <div class="specs">
+      <span><b>216</b> 피스</span>
+      <span><b>4시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span>
+      <span><b>180×110×240</b>mm</span>
+      <span>LED</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-level="4" data-lit="1">
+    <div class="card-head"><span class="code">TGB04</span>
+      <h2 class="name">타임 트래블<small>Time Travel</small></h2></div>
+    <p class="desc">증기 기관차가 서 있는 역사(驛舍). 기둥·플랫폼·원경 스카이라인이 단계별로 겹쳐서, 정면에서 보면 시선이 안쪽으로 빨려 들어갑니다. 스팀펑크 취향.</p>
+    <div class="specs">
+      <span><b>258</b> 피스</span>
+      <span><b>4시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span>
+      <span class="na">사이즈 —</span>
+      <span>LED · AAA 2</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-level="4" data-lit="1">
+    <div class="card-head"><span class="code">TGB05</span>
+      <h2 class="name">폴링 사쿠라<small>Falling Sakura</small></h2></div>
+    <p class="desc">동양 전통 건축과 흩날리는 벚꽃. 시리즈 중 세로로 가장 높은 편(25cm)이라 책장 칸 높이를 먼저 재보는 게 좋습니다.</p>
+    <div class="specs">
+      <span><b>240</b> 피스</span>
+      <span><b>3시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span>
+      <span><b>H 250</b>mm</span>
+      <span>LED</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="need" data-level="4" data-lit="1">
+    <div class="card-head"><span class="code">TGB06</span>
+      <h2 class="name">홀리데이 가든 하우스<small>Holiday Garden House</small></h2></div>
+    <p class="desc">프렌치 감성의 정원 별채. 아치형 문, 스테인드글라스, 곡선 계단, 등나무 덩굴이 포인트고 창문이 실제로 열립니다. 시리즈 최다 리뷰.</p>
+    <div class="specs">
+      <span><b>176</b> 피스</span>
+      <span><b>5시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span>
+      <span><b>203×110×241</b>mm</span>
+      <span>터치 라이트</span>
+      <span class="tag t-need">본드 동봉</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-level="4" data-lit="1">
+    <div class="card-head"><span class="code">TGB07</span>
+      <h2 class="name">북스토어<small>Bookstore</small></h2></div>
+    <p class="desc">파리의 서점 셰익스피어 앤 컴퍼니에서 따온 모델. 붉은 가죽 소파와 독서 공간이 들어간 실내형 구성으로, 이전 북눅들과 구조가 다릅니다.</p>
+    <div class="specs">
+      <span><b>194</b> 피스</span>
+      <span class="na">시간 —</span>
+      <span class="na">난이도 —</span>
+      <span class="na">사이즈 —</span>
+      <span>LED</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card pick" data-glue="some" data-level="3" data-easy="1" data-pick="1" data-lit="1">
+    <div class="card-head"><span class="code">TGB08</span>
+      <h2 class="name">로맨틱 베니스<small>Romantic Venice</small></h2></div>
+    <p class="desc">베네치아 운하와 곤돌라. <b>110피스로 시리즈에서 가장 작고 빠릅니다.</b> 방진 커버가 포함되어 있어 완성 후 관리도 수월합니다. 첫 북눅으로 부담이 가장 적은 선택.</p>
+    <div class="specs">
+      <span><b>110</b> 피스</span>
+      <span><b>2~3시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></span>
+      <span><b>178×108×244</b>mm</span>
+      <span>LED · 방진 커버</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-lit="1">
+    <div class="card-head"><span class="code">TGB09</span>
+      <h2 class="name">플로럴 코너<small>Floral Corner</small></h2></div>
+    <p class="desc">꽃집 테마. 공식 조립 설명서는 배포되고 있으나 피스 수·조립 시간은 확인되지 않았습니다.</p>
+    <div class="specs">
+      <span class="na">피스 —</span><span class="na">시간 —</span><span class="na">난이도 —</span><span class="na">사이즈 —</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-lit="1">
+    <div class="card-head"><span class="code">TGB10</span>
+      <h2 class="name">아케이드 데이팅<small>Arcade Dating</small></h2></div>
+    <p class="desc">레트로 오락실 테마. 유럽·미국 유통은 확인되지만 상세 스펙은 확인되지 않았습니다.</p>
+    <div class="specs">
+      <span class="na">피스 —</span><span class="na">시간 —</span><span class="na">난이도 —</span><span class="na">사이즈 —</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card pick" data-glue="free" data-level="3" data-easy="1" data-pick="1" data-lit="1">
+    <div class="card-head"><span class="code">TGB11</span>
+      <h2 class="name">사쿠라 와인 앨리<small>Sakura Wine Alley</small></h2></div>
+    <p class="desc">이자카야·라멘집·꼬치집이 늘어선 일본 골목. 등롱 LED가 벚꽃과 사케 상자를 비춥니다. <b>공식적으로 본드·물감 불필요를 명시한 모델</b>이고 2026년 기준 가장 많이 팔리는 북눅입니다.</p>
+    <div class="specs">
+      <span><b>249</b> 피스</span>
+      <span><b>3.5시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></span>
+      <span><b>221×111×195</b>mm</span>
+      <span>LED 원터치</span>
+      <span class="tag t-free">무본드</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-level="5" data-lit="1">
+    <div class="card-head"><span class="code">TGB12</span>
+      <h2 class="name">폴 인투 원더<small>Fall into Wonder</small></h2></div>
+    <p class="desc">동화풍 판타지 테마. 공식 가이드에서 상급자용으로 분류하며 5시간 이상 걸리는 장시간 프로젝트로 안내합니다.</p>
+    <div class="specs">
+      <span class="na">피스 —</span>
+      <span><b>5시간+</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span>
+      <span class="na">사이즈 —</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-level="4" data-lit="1">
+    <div class="card-head"><span class="code">TGB13</span>
+      <h2 class="name">스트리트 씬<small>Street Scene</small></h2></div>
+    <p class="desc">유럽 거리 풍경. 공식 가이드 기준 어느 정도 조립 경험이 있는 사람에게 권하는 주말 프로젝트급입니다.</p>
+    <div class="specs">
+      <span class="na">피스 —</span>
+      <span><b>3.5~4시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span>
+      <span class="na">사이즈 —</span>
+      <span>LED</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-level="5" data-lit="1">
+    <div class="card-head"><span class="code">TGB14</span>
+      <h2 class="name">매직 판타지 코너<small>Magic Fantasy Corner</small></h2></div>
+    <p class="desc">마법 판타지 테마의 최신 라인. 상급자용으로 분류되며 조립은 3.5~4시간 수준입니다.</p>
+    <div class="specs">
+      <span class="na">피스 —</span>
+      <span><b>3.5~4시간</b></span>
+      <span>난이도 <span class="diff"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span>
+      <span class="na">사이즈 —</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-lit="1">
+    <div class="card-head"><span class="code">TGB15</span>
+      <h2 class="name">홀리데이 카페<small>Holiday Cafe</small></h2></div>
+    <p class="desc">카페 테마의 신형. 조립 설명서는 공개되어 있으나 상세 스펙은 확인되지 않았습니다.</p>
+    <div class="specs">
+      <span class="na">피스 —</span><span class="na">시간 —</span><span class="na">난이도 —</span><span class="na">사이즈 —</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-lit="1">
+    <div class="card-head"><span class="code">TGB16</span>
+      <h2 class="name">라이브러리 오브 원더스<small>Library of Wonders</small></h2></div>
+    <p class="desc">빅토리아풍 서재. 최근 출시된 라인으로 상세 스펙은 확인되지 않았습니다.</p>
+    <div class="specs">
+      <span class="na">피스 —</span><span class="na">시간 —</span><span class="na">난이도 —</span><span class="na">사이즈 —</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+  <article class="card" data-glue="some" data-lit="1">
+    <div class="card-head"><span class="code">TGB17</span>
+      <h2 class="name">페어리테일 어뮤즈먼트 파크<small>Fairytale Amusement Park</small></h2></div>
+    <p class="desc">놀이공원 테마의 최신형. 공식몰 기준 품절 상태이며 상세 스펙은 확인되지 않았습니다.</p>
+    <div class="specs">
+      <span class="na">피스 —</span><span class="na">시간 —</span><span class="na">난이도 —</span><span class="na">사이즈 —</span>
+      <span class="tag t-some">소량 권장</span>
+    </div>
+  </article>
+
+</div>
+
+<footer>
+  <h2>첫 키트로 고른다면</h2>
+  <ul>
+    <li><b>TGB08 로맨틱 베니스</b> — 110피스, 2~3시간. 가장 빨리 끝나고 방진 커버까지 들어 있습니다. 실패 부담이 제일 적은 선택.</li>
+    <li><b>TGB11 사쿠라 와인 앨리</b> — 249피스, 3.5시간. 본드·물감 불필요가 공식 명시된 유일한 모델이면서 완성도도 높습니다.</li>
+    <li><b>TGB02 선샤인 타운</b> — 본드를 조금 쓸 각오가 있다면. 246피스로 볼륨은 있지만 커팅 품질이 안정적이라 "제대로 된 키트"의 감을 잡기 좋습니다.</li>
+  </ul>
+
+  <h2>본드 쓸 때</h2>
+  <ul>
+    <li><b>목공용 본드</b>를 쓰세요. 순간접착제는 굳는 속도 때문에 위치 수정이 안 됩니다.</li>
+    <li>이쑤시개 끝에 찍어 바르면 양 조절이 쉽습니다. 튜브째 짜면 거의 확실히 삐져나옵니다.</li>
+    <li>삐져나온 목공본드는 마르기 전에 물티슈로 닦으면 흔적이 남지 않습니다.</li>
+    <li>본드 전에 부품을 먼저 끼워보고 맞는지 확인(드라이 핏)한 뒤 붙이세요.</li>
+    <li>LED는 최종 패널을 덮기 전에 반드시 점등 테스트. 붙인 뒤에는 손대기 어렵습니다.</li>
+    <li>부품에 거스러미가 있으면 동봉된 사포로 다듬고, 뒷면을 눌러 빼면 덜 상합니다.</li>
+  </ul>
+
+  <p class="caveat">본드 표기는 제품과 유통 판본에 따라 다릅니다. 제조사는 대부분의 북눅이 무접착 설계라고 안내하지만, 통관 규정 때문에 본드와 건전지가 미포함인 경우가 많고 세부 부품은 본드가 사실상 필요합니다. 구매 전 상세페이지의 구성품 목록과 "no glue required / 接着剤不要" 표기를 확인하세요.</p>
+  <p class="caveat">피스 수·조립 시간은 유통사마다 표기가 조금씩 다릅니다. 위 수치는 제조사 및 주요 판매처 표기를 기준으로 했습니다.</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  var shelf=document.getElementById('shelf');
+  var cards=Array.prototype.slice.call(shelf.querySelectorAll('.card'));
+  var btns=Array.prototype.slice.call(document.querySelectorAll('[data-filter]'));
+
+  btns.forEach(function(b){
+    b.addEventListener('click',function(){
+      btns.forEach(function(x){x.setAttribute('aria-pressed','false');});
+      b.setAttribute('aria-pressed','true');
+      var f=b.getAttribute('data-filter');
+      cards.forEach(function(c){
+        var show =
+          f==='all'  ? true :
+          f==='free' ? c.getAttribute('data-glue')==='free' :
+          f==='easy' ? c.hasAttribute('data-easy') :
+          f==='pick' ? c.hasAttribute('data-pick') : true;
+        c.style.display = show ? '' : 'none';
+      });
+    });
+  });
+
+  var lamp=document.getElementById('lamp');
+  lamp.addEventListener('click',function(){
+    var on=document.body.classList.toggle('night');
+    lamp.setAttribute('aria-pressed',on?'true':'false');
+    lamp.textContent = on ? '🔅 주간 모드' : '🔆 야간 모드';
+  });
+})();
+</script>
+</body>
+</html>
