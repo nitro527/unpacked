@@ -13,7 +13,7 @@
 - 인용문은 `원문 발췌` 표시가 붙은 것만 실제 기록이며, 한국어는 의역입니다
 - 리포트에 그림으로만 실린 그래프 3개의 수치는 확인하지 못해 본문에 `※` 표시를 했습니다
 
-### [Rolife TGB 북눅 시리즈 정리](https://nitro527.github.io/unpacked/rolife-tgb-booknook/)
+### [로보타임 조립 키트 고르기](https://nitro527.github.io/unpacked/robotime-kit-guide/)
 
 ---
 
