@@ -13,6 +13,26 @@
 - 인용문은 `원문 발췌` 표시가 붙은 것만 실제 기록이며, 한국어는 의역입니다
 - 리포트에 그림으로만 실린 그래프 3개의 수치는 확인하지 못해 본문에 `※` 표시를 했습니다
 
+### [검색은 규모에서 갈린다 — 세 편의 연구 읽기](https://nitro527.github.io/unpacked/largeScaleSearch/)
+
+문서 1,000개에서 잘 되던 검색이 50만 개에서는 무너진다. 그것도 답은 그럴듯하게 나오기 때문에
+조용히 무너진다. 한 팀이 이 현상을 관찰해 `k/N` 법칙으로 설명했고, 다른 팀이 훨씬 큰 규모로
+다시 실험해 BM25 같은 옛날 키워드 검색이 되레 이기는 지점을 찾아냈다.
+
+- 출처: Rahmfeld, *Are File Systems All You Need? It Depends...* (Onyx, 2026-04-07) · Rahmfeld & Sun, *On The Intrinsic Knowledge Retrieval Scaling Challenge* (Onyx, 2026-06-12) · Wang et al., *BM25 Wins at Scale* (arXiv:2607.26497v3, 2026-07-31)
+- 공통 벤치마크: *EnterpriseRAG-Bench* (arXiv:2605.05253, 2026)
+- 수치는 원문 기준이며, 비유와 구성은 정리한 쪽의 것입니다
+
+### [흔적만 남기고 협력한다 — SwarmWorld 읽기](https://nitro527.github.io/unpacked/swarmworld/)
+
+역할도 설계도도 지시도 주지 않은 AI 에이전트 200개를 한 세계에 풀어놓았더니, 스스로 역할을
+나누고 서로의 코드를 물려받고 자기들이 사라진 뒤에도 쓰이는 기술을 남겼다. 그런데
+대화 기능을 꺼버린 쪽이 더 많이 발명했다.
+
+- 출처: Pal, Wang, Buehler, *SwarmWorld: Stigmergic technological evolution in societies of language-model agents*, arXiv:2608.26081, 2026년 8월 26일 (MIT 원자·분자역학연구실, LAMM)
+- 수치와 도표 설명은 원문과 대조했고, 해석과 비유는 정리한 쪽의 것입니다
+- 저자들이 코드와 데이터를 공개해 두었습니다
+
 ### [로보타임 조립 키트 고르기](https://nitro527.github.io/unpacked/robotime-kit-guide/)
 
 ---
