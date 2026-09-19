@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 기초 개념 노트: 글자가 확률이 되기까지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF1F4; --sheet:#FFFFFF; --ink:#1B2433; --ink-2:#4A5568; --rule:#D5DBE3;
+  --signal:#2F5DE0; --signal-soft:#E3EAFC;
+  --claim:#2F5DE0; --claim-bg:#EDF2FE;
+  --warn:#B7791F; --warn-bg:#FDF5E6;
+  --note:#1F7A6A; --note-bg:#E7F4F1;
+  --code-bg:#F3F5F8;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,"D2Coding",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#10151D; --sheet:#171E29; --ink:#E4E9F0; --ink-2:#A3AFBF; --rule:#2A3443;
+    --signal:#7C9BFF; --signal-soft:#1F2A45;
+    --claim:#7C9BFF; --claim-bg:#1A2440;
+    --warn:#E5B45A; --warn-bg:#2E2618;
+    --note:#5CC7B2; --note-bg:#15302B;
+    --code-bg:#1D2531;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#10151D; --sheet:#171E29; --ink:#E4E9F0; --ink-2:#A3AFBF; --rule:#2A3443;
+  --signal:#7C9BFF; --signal-soft:#1F2A45;
+  --claim:#7C9BFF; --claim-bg:#1A2440;
+  --warn:#E5B45A; --warn-bg:#2E2618;
+  --note:#5CC7B2; --note-bg:#15302B;
+  --code-bg:#1D2531;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.78;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--signal)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+code,pre,kbd{font-family:var(--mono);font-size:.88em}
+code{background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.55;border:1px solid var(--rule)}
+pre code{background:none;padding:0}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 18px 40px 22px;border-right:1px solid var(--rule);font-size:14px;line-height:1.5}
+nav.toc .brand{font-weight:700;font-size:15px;margin-bottom:4px}
+nav.toc .sub{color:var(--ink-2);font-size:12.5px;margin-bottom:18px}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:t}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 8px;border-radius:6px;color:var(--ink-2);text-decoration:none}
+nav.toc a:hover{background:var(--signal-soft);color:var(--ink)}
+nav.toc a.active{background:var(--signal-soft);color:var(--ink);font-weight:500}
+nav.toc .num{display:inline-block;min-width:1.7em;margin-right:4px;font-family:var(--mono);font-size:12px;color:var(--signal)}
+.theme-btn{margin-top:18px;background:none;border:1px solid var(--rule);color:var(--ink-2);padding:6px 10px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
+main{padding:36px clamp(18px,4vw,56px) 80px;min-width:0}
+.col{max-width:760px}
+header.hero{margin-bottom:56px}
+.hero h1{font-size:clamp(28px,4.2vw,42px);line-height:1.25;margin:0 0 14px;letter-spacing:-.01em}
+.hero p.lede{font-size:18px;color:var(--ink-2);max-width:640px;margin:0 0 28px}
+.meta{font-size:13px;color:var(--ink-2)}
+/* signature: live decision card */
+.decision{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:20px 22px;max-width:640px}
+.decision .state{font-family:var(--mono);font-size:13px;color:var(--ink-2);border-left:3px solid var(--rule);padding:4px 0 4px 12px;margin-bottom:16px;line-height:1.6}
+.decision .q{font-size:14.5px;font-weight:500;margin:14px 0 8px}
+.decision .q small{font-weight:400;color:var(--ink-2);font-family:var(--mono);font-size:12px;margin-left:6px}
+.bar{display:grid;grid-template-columns:120px 1fr 52px;align-items:center;gap:10px;font-size:13.5px;margin:4px 0}
+.bar .track{display:block;height:10px;background:var(--code-bg);border-radius:5px;overflow:hidden}
+.bar .fill{display:block;height:100%;background:var(--signal);border-radius:5px;width:var(--w);transform-origin:left;animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.bar.dim .fill{background:color-mix(in srgb,var(--signal) 40%,transparent)}
+.bar .v{font-family:var(--mono);font-size:12.5px;text-align:right;color:var(--ink-2)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.decision .foot{margin-top:14px;font-size:12.5px;color:var(--ink-2)}
+section{margin:0 0 72px;scroll-margin-top:20px}
+h2{font-size:26px;line-height:1.35;margin:0 0 6px;padding-top:8px;border-top:2px solid var(--ink)}
+h2 .n{font-family:var(--mono);font-size:15px;color:var(--signal);margin-right:10px;vertical-align:2px}
+h3{font-size:19px;margin:36px 0 8px}
+h4{font-size:16px;margin:24px 0 6px}
+p{margin:0 0 14px}
+ul,ol{padding-left:1.3em;margin:0 0 14px}
+li{margin:4px 0}
+.summary{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:14px 0 26px;font-size:15.5px}
+.summary b{color:var(--signal)}
+.box{border-left:4px solid;border-radius:0 8px 8px 0;padding:12px 16px;margin:18px 0;font-size:15.5px}
+.box p:last-child,.box ul:last-child{margin-bottom:0}
+.box .t{font-weight:700;font-size:13.5px;display:block;margin-bottom:4px}
+.box.claim{border-color:var(--claim);background:var(--claim-bg)}
+.box.claim .t{color:var(--claim)}
+.box.warn{border-color:var(--warn);background:var(--warn-bg)}
+.box.warn .t{color:var(--warn)}
+.box.note{border-color:var(--note);background:var(--note-bg)}
+.box.note .t{color:var(--note)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;margin:10px 0 0}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.legend .l1::before{background:var(--claim)}.legend .l2::before{background:var(--warn)}.legend .l3::before{background:var(--note)}
+.tw{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.6}
+th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+th{background:var(--code-bg);font-weight:500;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;font-family:var(--mono);font-size:13.5px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0 24px}
+.stat{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
+.stat .k{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--ink)}
+.stat .d{font-size:13px;color:var(--ink-2);line-height:1.5}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;margin:12px 0 20px;font-size:15px}
+dl.gloss dt{font-weight:500;font-family:var(--mono);font-size:14px;padding-top:2px}
+dl.gloss dd{margin:0;color:var(--ink)}
+.flow{font-family:var(--mono);font-size:13px;line-height:1.5;white-space:pre;overflow-x:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;margin:14px 0 20px}
+details{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:10px 14px;margin:10px 0}
+details summary{cursor:pointer;font-weight:500}
+details[open] summary{margin-bottom:8px}
+.src{font-size:13px;color:var(--ink-2)}
+.sources li{font-size:14px;margin:6px 0}
+.menu-btn{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:fixed;inset:0 30% 0 0;max-width:320px;background:var(--paper);z-index:20;transform:translateX(-102%);transition:transform .25s ease;box-shadow:0 0 0 100vw transparent}
+  nav.toc.open{transform:none;box-shadow:0 0 0 100vw rgba(0,0,0,.35)}
+  .menu-btn{display:inline-block;position:fixed;right:14px;bottom:14px;z-index:30;background:var(--ink);color:var(--paper);border:none;border-radius:22px;padding:10px 16px;font:inherit;font-size:14px}
+  main{padding-top:24px}
+  .bar{grid-template-columns:92px 1fr 46px}
+  dl.gloss{grid-template-columns:1fr}
+  dl.gloss dd{margin-bottom:8px}
+}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn" aria-controls="toc" aria-expanded="false">목차</button>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="목차">
+  <div class="brand">LLM 기초 개념 노트</div>
+  <div class="sub">개인 학습 노트, 2026년 9월 기준</div>
+  <ol>
+    <li><a href="#s0"><span class="num">0</span>한 장 지도</a></li>
+    <li><a href="#s1"><span class="num">1</span>트랜스포머의 기본 구조</a></li>
+    <li><a href="#s2"><span class="num">2</span>답을 만드는 과정</a></li>
+    <li><a href="#s3"><span class="num">3</span>확률을 다루는 법</a></li>
+    <li><a href="#s4"><span class="num">4</span>모델을 가르치는 방법</a></li>
+    <li><a href="#s5"><span class="num">5</span>추론 모델의 짧은 역사</a></li>
+    <li><a href="#s6"><span class="num">6</span>분류와 검색에 쓰는 모델</a></li>
+    <li><a href="#s7"><span class="num">부록</span>용어집</a></li>
+    <li><a href="#s8"><span class="num">출처</span>원 논문과 공식 문서</a></li>
+  </ol>
+  <button class="theme-btn" id="themeBtn" type="button">다크/라이트 전환</button>
+</nav>
+<main>
+<div class="col">
+<header class="hero">
+  <h1>LLM 기초 개념 노트<br>글자가 확률이 되기까지</h1>
+  <p class="lede">트랜스포머가 문장을 읽는 방식부터, 모델이 답을 고르는 원리, 모델을 가르치는 방법, 추론 모델의 짧은 역사, 분류와 검색에 쓰는 모델까지. Jev를 공부하다 나온 기초 개념들을 한곳에 모았습니다.</p>
+  <div class="decision" role="img" aria-label="LLM이 다음 토큰을 고르는 과정: 문장을 토큰으로 쪼개고, 읽고, 다음 토큰 후보마다 확률을 매긴 뒤 하나를 뽑는다">
+    <div class="state">입력: "나는 은행에 가서 돈을" → 토큰 → 트랜스포머가 읽기 → 다음 토큰 후보마다 확률</div>
+    <div class="q">다음에 올 토큰은? <small>softmax 출력</small></div>
+    <div class="bar"><span>찾았다</span><span class="track"><span class="fill" style="--w:62%"></span></span><span class="v">0.62</span></div>
+    <div class="bar dim"><span>넣었다</span><span class="track"><span class="fill" style="--w:27%;--d:.1s"></span></span><span class="v">0.27</span></div>
+    <div class="bar dim"><span>빌렸다</span><span class="track"><span class="fill" style="--w:8%;--d:.2s"></span></span><span class="v">0.08</span></div>
+    <div class="bar dim"><span>기타</span><span class="track"><span class="fill" style="--w:3%;--d:.3s"></span></span><span class="v">0.03</span></div>
+    <div class="foot">LLM이 하는 일은 이 분포를 계산하고, 하나를 뽑아 붙이고, 다시 계산하는 것의 반복이다. (값은 설명용 예시)</div>
+  </div>
+  <div class="legend" aria-label="박스 색 범례"><span class="l1">핵심 정리</span><span class="l2">흔한 오해·주의</span><span class="l3">비유</span></div>
+</header>
+
+<section id="s0">
+<h2><span class="n">0</span>한 장 지도</h2>
+<div class="summary"><b>이 노트의 흐름.</b> LLM은 크게 두 번의 시간을 산다. <b>학습할 때</b>는 엄청난 양의 글로 다음 토큰을 맞히는 법을 배우고(사전학습), 그다음 사람이 원하는 방향으로 다듬어진다(후처리 학습). <b>쓸 때</b>는 입력을 한꺼번에 읽고(prefill), 다음 토큰의 확률 분포를 계산해 하나씩 뽑아 쓴다(decode). 이 노트의 1~3장은 "쓸 때", 4~5장은 "학습할 때", 6장은 같은 트랜스포머를 생성이 아니라 분류와 검색에 쓰는 이야기다.</div>
+<div class="flow">[학습할 때]
+  대량의 글 ──→ 사전학습 (다음 토큰 맞히기) ──→ 기반 모델 ("초강력 자동완성")
+                                                  │
+                    지도학습 → RLHF/DPO → RLVR → (보정 학습) ──→ 채팅·추론 모델   ... 4장
+                                                  │
+[쓸 때]                                           ▼
+  입력 문장 ─→ 토큰 ─→ prefill: 한꺼번에 읽기 ─→ 다음 토큰 확률 분포 ─→ 하나 뽑기 ─┐
+                       (KV 캐시에 저장)            (logprobs = 이 분포)            │
+                                ▲                                                  │
+                                └────────── decode: 뽑은 토큰을 붙이고 반복 ────────┘   ... 2~3장
+
+[생성 대신 분류로]
+  BERT 같은 인코더 / 임베딩 / 리랭커 / 디코더를 분류기로 쓰기(Jev 방식)              ... 6장</div>
+</section>
+
+<section id="s1">
+<h2><span class="n">1</span>트랜스포머의 기본 구조</h2>
+<div class="summary"><b>핵심.</b> 트랜스포머는 2017년 구글 논문 「Attention Is All You Need」에서 나온 신경망 구조로, 지금 거의 모든 LLM(GPT, Claude, Gemini, Qwen, DeepSeek)의 뼈대다. 핵심은 <b>어텐션</b>, 즉 문장 안의 모든 토큰이 서로를 한꺼번에 둘러보며 문맥을 파악하는 장치다. GPT의 T가 바로 Transformer다.</div>
+
+<h3>1.1 토큰: 모델이 읽는 단위</h3>
+<p>모델은 글자나 단어를 그대로 읽지 않는다. 먼저 <b>토크나이저</b>가 문장을 자주 나오는 조각(토큰)으로 쪼갠다. 흔한 영어 단어는 통째로 한 토큰이 되고, 드문 단어는 여러 조각으로 나뉜다. 모델마다 수만~수십만 개의 토큰 사전을 갖고 있다.</p>
+<ul>
+  <li>같은 뜻이라도 언어에 따라 토큰 수가 다르다. 한국어는 보통 영어보다 같은 내용에 토큰을 더 많이 쓴다.</li>
+  <li>숫자를 어떻게 쪼개는지도 모델마다 다르다. 숫자를 한 자리씩 쪼개는 모델도 있고, 몇 자리씩 묶는 모델도 있다. 모델이 산수와 개수 세기에 약한 이유 중 하나로 자주 거론된다.</li>
+  <li>API의 가격, 문맥 한도(context window), 속도는 모두 글자 수가 아니라 토큰 수로 계산된다.</li>
+</ul>
+<p>각 토큰은 모델 안에서 수천 차원의 숫자 벡터로 바뀌고, 문장 속 위치 정보가 더해진 뒤 트랜스포머 층을 통과한다.</p>
+
+<h3>1.2 어텐션: 모든 토큰이 서로를 본다</h3>
+<p>어텐션은 각 토큰이 "나를 이해하는 데 문장 속 어떤 토큰이 중요한가"를 계산하는 장치다. "나는 <b>은행</b>에 가서 <b>돈</b>을 찾았다"에서 "은행"은 "돈"을 크게 참고해 금융기관이라는 뜻을 굳히고, "강가의 <b>은행</b>나무"였다면 "강가"를 보고 다른 뜻이 된다.</p>
+<p>기술적으로는 각 토큰이 세 가지 벡터를 만든다. 내가 찾는 것(query), 내가 가진 특징(key), 내가 전달할 내용(value). 한 토큰의 query와 다른 모든 토큰의 key를 비교해 가중치를 정하고, 그 가중치로 value들을 섞어 자기 표현을 새로 만든다. 이걸 여러 관점에서 동시에 하고(multi-head), 이 과정을 수십 층 쌓는다. 층을 지날수록 각 토큰의 표현에 문장 전체의 문맥이 녹아든다.</p>
+<div class="box claim"><span class="t">왜 혁신이었나: 병렬 처리</span><p>이전 세대(RNN)는 문장을 앞에서부터 한 단어씩 순서대로 읽어야 해서 느리고, 긴 문장의 앞부분을 잘 잊었다. 트랜스포머는 입력 토큰 전체를 <b>동시에</b> 처리할 수 있어서 GPU로 대규모 학습이 가능해졌다. 이것이 지금의 거대 모델 시대를 열었다.</p></div>
+
+<h3>1.3 인코더와 디코더</h3>
+<p>원래 트랜스포머는 <b>번역</b>을 위해 두 부품을 짝으로 가졌다. <b>인코더</b>가 원문 전체를 읽어 뜻을 담은 내부 표현으로 바꾸고, <b>디코더</b>가 그 표현을 참고해 번역문을 한 단어씩 써 내려간다. 메시지를 부호화해 보내고 받는 쪽에서 복호화한다는 비유에서 이름이 왔다.</p>
+<p>둘을 가르는 진짜 차이는 어텐션이 볼 수 있는 범위, 즉 <b>마스크</b>다.</p>
+<ul>
+  <li><b>인코더: 양방향.</b> 모든 토큰이 문장 전체를 앞뒤로 볼 수 있다. 입력이 이미 다 주어져 있으니 가릴 이유가 없다.</li>
+  <li><b>디코더: 인과(causal).</b> 각 토큰은 자기보다 앞의 토큰만 볼 수 있다. 아직 쓰지 않은 뒷부분을 미리 보면 안 되기 때문이다.</li>
+</ul>
+<div class="flow">인코더 (양방향)               디코더 (인과)
+      나  는  학교 간다            나  는  학교 간다
+나     ●   ●   ●   ●         나     ●
+는     ●   ●   ●   ●         는     ●   ●
+학교   ●   ●   ●   ●         학교   ●   ●   ●
+간다   ●   ●   ●   ●         간다   ●   ●   ●   ●
+(● = 그 토큰을 볼 수 있음)</div>
+<div class="tw"><table>
+<tr><th>계열</th><th>대표 모델</th><th>잘하는 것</th></tr>
+<tr><td>인코더만</td><td>BERT, RoBERTa, ModernBERT</td><td>이해, 분류, 임베딩 (6장)</td></tr>
+<tr><td>디코더만</td><td>GPT, Claude, Llama, Qwen, DeepSeek</td><td>생성. 사실상 지금의 거의 모든 LLM</td></tr>
+<tr><td>인코더 + 디코더</td><td>원래 트랜스포머, T5</td><td>번역, 요약처럼 입력을 다른 출력으로 바꾸는 일</td></tr>
+</table></div>
+<div class="box warn"><span class="t">흔한 오해: 디코더는 입력을 이해 못 한다?</span><p>디코더만 있는 모델도 질문을 당연히 읽는다(2.2의 prefill). 다만 읽을 때도 인과 마스크가 적용되어, 각 토큰은 앞쪽 문맥만 보며 표현을 만든다. 그래서 문장 끝 쪽 토큰일수록 전체 문맥을 품게 되고, 마지막 위치의 표현으로 다음 토큰을 예측한다. 또 "인과"는 어느 정보를 볼 수 있느냐의 제약일 뿐 계산 순서의 제약이 아니다. 입력이 다 주어진 상태라면 모든 위치를 한 층 안에서 함께 계산할 수 있다.</p></div>
+
+<h3>1.4 왜 디코더만 있는 쪽이 주류가 됐나</h3>
+<ul>
+  <li><b>범용성</b>: 어떤 과제든 "글로 답하기"로 바꿀 수 있어서 하나의 모델로 번역, 요약, 분류, 코딩을 다 할 수 있다.</li>
+  <li><b>규모의 효과</b>: 모델과 데이터를 키울수록 성능이 꾸준히 올랐다.</li>
+  <li><b>재사용하기 좋은 구조</b>: 앞부분만 보는 구조라, 같은 앞부분(시스템 프롬프트, 긴 문서)의 계산 결과를 저장해 두고 여러 요청이 나눠 쓸 수 있다(2.2의 KV 캐시). 양방향이면 뒤에 붙는 내용이 앞부분의 표현까지 바꿔 버려서 이런 재사용이 어렵다.</li>
+</ul>
+</section>
+
+<section id="s2">
+<h2><span class="n">2</span>LLM이 답을 만드는 과정</h2>
+<div class="summary"><b>핵심.</b> LLM의 한 번 호출은 <b>prefill</b>(입력을 한꺼번에 읽기, 병렬)과 <b>decode</b>(답을 한 토큰씩 쓰기, 순차)로 나뉜다. 매 스텝 모델이 내놓는 건 답이 아니라 <b>다음 토큰 후보 전체에 대한 확률 분포</b>이고, 거기서 하나를 뽑아 붙이는 일을 반복하는 것이 "생성"이다. 읽기는 빠르고 쓰기는 느리다.</div>
+
+<h3>2.1 logit → softmax → 확률 → 뽑기</h3>
+<p>트랜스포머 마지막 층에서 모델은 어휘 사전의 모든 토큰에 점수를 매긴다. 이 날것의 점수가 <b>logit</b>이다. logit을 <b>softmax</b>에 통과시키면 모두 양수이고 합이 1인 확률 분포가 된다.</p>
+<pre><code>p_i = exp(z_i) / Σ_j exp(z_j)      (z_i: 토큰 i의 logit)</code></pre>
+<p>그다음 이 분포에서 토큰 하나를 <b>뽑는다</b>(샘플링). 뽑힌 토큰을 입력 끝에 붙이고, 다시 트랜스포머를 돌려 다음 분포를 계산하고, 또 하나를 뽑는다. 이 루프가 수백 번 돌면 문장이 된다. 트랜스포머 자체는 "분포를 계산하는 장치"이고, 생성은 그 바깥에 붙은 반복 루프다.</p>
+
+<h3>2.2 prefill, decode, KV 캐시</h3>
+<div class="tw"><table>
+<tr><th>단계</th><th>하는 일</th><th>성격</th></tr>
+<tr><td>prefill</td><td>입력 토큰 전체를 한꺼번에 읽는다</td><td>병렬. 입력이 길어도 비교적 빠르다</td></tr>
+<tr><td>decode</td><td>답을 한 토큰씩 쓴다</td><td>순차. 다음 토큰은 앞 토큰을 뽑기 전엔 존재하지 않는다</td></tr>
+</table></div>
+<p>prefill 때 각 토큰에 대해 계산한 중간 결과(어텐션의 key와 value)는 <b>KV 캐시</b>로 저장된다. decode에서는 새 토큰 하나만 계산하고, 앞부분은 캐시를 재사용한다. 같은 앞부분을 가진 요청이 여러 개면 그 앞부분의 캐시를 나눠 쓸 수도 있다. API의 "프롬프트 캐싱" 기능이 이 원리를 이용해, 반복되는 긴 앞부분을 싸고 빠르게 처리해 준다.</p>
+<div class="box claim"><span class="t">그래서 출력이 비싸다</span><p>대부분의 API에서 출력 토큰 단가가 입력보다 몇 배 높은 이유가 이것이다. 입력은 한 번에 병렬로 읽지만, 출력은 토큰 하나마다 모델 전체를 한 번씩 돌려야 한다. 응답 속도도 "첫 토큰이 나올 때까지의 시간"(주로 prefill)과 "초당 토큰 수"(decode)로 나눠서 본다.</p></div>
+
+<h3>2.3 context window: 한도와 실제 입력</h3>
+<p><b>context window</b>는 모델이 한 번에 볼 수 있는 토큰의 최대 크기다. 이번 요청에 실제로 넣은 입력(시스템 프롬프트 + 대화 기록 + 질문)은 이 한도 안에 들어가야 한다. 그리고 생성하는 동안에는 새로 만든 토큰도 입력 뒤에 붙으며 <b>같은 창을 나눠 쓴다</b>. 그래서 "입력 + 지금까지 생성한 출력"이 한도를 넘을 수 없다. 긴 대화에서 앞부분을 잊는 것도 이 때문이다.</p>
+<div class="box note"><span class="t">비유: 책상</span><p>context window는 책상의 크기이고, 입력 토큰은 이번에 책상 위에 펼쳐 놓은 서류다. 답을 쓰는 동안 쓴 종이도 같은 책상 위에 쌓인다. 책상이 넘치면 오래된 서류부터 치워야 한다.</p></div>
+
+<h3>2.4 생성 토큰: 답, 생각, 형식 기호 전부</h3>
+<p>모델이 직접 써낸 토큰은 전부 생성 토큰이다. 모델 입장에서는 최종 답이든 생각이든 구분 없이, 똑같이 "다음 토큰 하나 뽑아서 붙이기"를 반복한 결과다.</p>
+<ul>
+  <li><b>최종 답변</b>: 사용자가 보는 문장.</li>
+  <li><b>생각 토큰(CoT, thinking)</b>: 추론 모델이 답 전에 쓰는 생각 과정. 화면에서 접혀 있거나 요약본만 보여도 모델은 실제로 한 토큰씩 써낸 것이라, 창을 차지하고 시간과 비용도 똑같이 든다. Anthropic 문서도 응답에 요약본만 보여도 과금은 실제로 생성한 전체 생각 토큰 기준이라고 명시한다(5.4).</li>
+  <li><b>형식 토큰</b>: JSON의 <code>{</code>, <code>"</code>, <code>:</code> 같은 기호, 도구 호출 명령문.</li>
+</ul>
+<div class="box warn"><span class="t">주의: 생각 모드와 "첫 토큰"</span><p>생각 모드가 켜진 모델은 처음 뽑는 토큰이 답이 아니라 생각의 시작 표시다. 그래서 "첫 토큰의 확률로 판단을 읽는" 방식(3.2)은 생각 모드를 끈 상태에서만 성립한다.</p></div>
+
+<h3>2.5 긴 입력은 왜 비싸고 어려운가</h3>
+<p>어텐션은 모든 토큰이 다른 모든 토큰을 보는 구조라, 기본적으로 계산량과 메모리가 토큰 수의 <b>제곱</b>에 비례해 늘어난다. 토큰이 2배면 어텐션 계산은 약 4배다. 여러 최적화로 창을 수십만~백만 토큰까지 늘려 왔고, DeepSeek-V3.2의 희소 어텐션(DSA)처럼 긴 문맥의 계산량을 줄이는 구조도 계속 나오고 있지만, 길수록 비싸고 느리다는 성질은 남는다.</p>
+<p>길이가 길어지면 정확도 문제도 생긴다. 「Lost in the Middle」(Liu 외, 2023)은 긴 입력의 <b>가운데</b>에 있는 정보를 모델이 처음이나 끝에 있는 정보보다 잘 활용하지 못한다는 것을 보였다. 무관한 내용이 많을수록 어텐션이 흩어져 판단이 흔들리기도 한다. "필요한 것만 넣어라"는 조언이 비용과 정확도 양쪽에서 나오는 이유다.</p>
+</section>
+<section id="s3">
+<h2><span class="n">3</span>확률을 다루는 법</h2>
+<div class="summary"><b>핵심.</b> 모델은 매 스텝 확률 분포를 계산하지만, 보통은 하나를 뽑아 글자로만 돌려준다. 그 분포를 함께 받는 옵션이 <b>logprobs</b>다. 확률을 얻었다면 그다음 질문은 "그 숫자를 믿어도 되나", 즉 <b>보정(calibration)</b>이다. 그리고 temperature를 0으로 해도 결과가 완전히 같지 않은 이유도 여기서 다룬다.</div>
+
+<h3>3.1 logprobs란</h3>
+<p><code>logprobs</code>는 모델이 다음 토큰 후보마다 매긴 확률에 로그를 씌운 값을 함께 돌려달라는 API 옵션이다. 로그는 포장일 뿐이고, <code>exp()</code> 한 번이면 보통 확률로 돌아온다. 로그를 쓰는 이유는 계산 편의다. 문장 전체의 확률은 토큰 확률들의 곱인데, 1보다 작은 수를 수십 번 곱하면 부동소수점이 금방 0으로 무너진다. 로그를 쓰면 곱이 덧셈이 된다.</p>
+<div class="tw"><table>
+<tr><th>다음 토큰 후보</th><th class="num">확률</th><th class="num">logprob</th></tr>
+<tr><td>A (환불 요청)</td><td class="num">0.82</td><td class="num">−0.20</td></tr>
+<tr><td>B (기술 지원)</td><td class="num">0.13</td><td class="num">−2.04</td></tr>
+<tr><td>C (기타)</td><td class="num">0.04</td><td class="num">−3.22</td></tr>
+</table></div>
+<p class="src">고객 문의 "결제가 두 번 됐어요"를 A/B/C로 분류하게 했을 때의 설명용 가상 값.</p>
+<p>일반 호출은 "A"만 준다. logprobs를 켜면 위 표를 받고, A/B/C끼리 정규화하면 "환불 요청 83%" 같은 판단값이 된다.</p>
+<div class="box warn"><span class="t">모든 API가 주지는 않는다</span><p>logprobs 제공 여부는 공급자와 모델마다 다르다. 자체 서빙하는 오픈 모델(vLLM 등)은 대체로 제공하지만, 대형 상용 모델은 막거나 제한하는 경우가 많다. 이유로는 확률값이 모델 내부를 들여다보는 창이 된다는 점이 꼽힌다. Carlini 외(2024)는 API가 주는 logprob과 logit 조작 기능만으로 상용 모델의 마지막 층 일부를 복원해 보였다. 또 확률 분포 전체는 텍스트 답보다 훨씬 좋은 증류(4.7) 재료가 된다.</p></div>
+
+<h3>3.2 확률을 얻는 세 가지 방법</h3>
+<div class="tw"><table>
+<tr><th>방법</th><th>원리</th><th>문제</th></tr>
+<tr><td>여러 번 뽑아서 세기</td><td>같은 질문을 20번 돌려 A가 몇 번 나오는지로 분포를 역추정</td><td>비용과 시간이 N배, 추정 오차</td></tr>
+<tr><td>말로 묻기</td><td>"몇 % 확신해?"라고 물어 숫자를 글로 쓰게 함</td><td>내부 분포를 보는 게 아니라 그럴듯한 숫자를 생성. 전반적으로 과신 경향(Xiong 외, 2024)</td></tr>
+<tr><td>직접 읽기 (logprobs)</td><td>뽑기 직전의 분포를 그대로 복사</td><td>API가 지원해야 함. 원시 확률은 보정이 안 돼 있을 수 있음</td></tr>
+</table></div>
+<p>직접 읽기를 판단에 쓰는 요령: 선택지에 A, B, C처럼 확실히 한 토큰인 라벨을 붙이고, 답을 한 글자로만 하라고 한 뒤, 출력은 1토큰만 받고 그 첫 토큰의 확률에서 라벨들의 값만 읽는다. 선택지 이름("refund")을 그대로 쓰면 여러 토큰으로 쪼개질 수 있고, 첫 토큰이 겹치는 선택지끼리 구분이 안 될 수 있다. API가 돌려주는 상위 후보 수(보통 5~20개) 밖으로 밀린 선택지는 확률을 읽을 수 없다는 한계도 있다.</p>
+<div class="box note"><span class="t">비유: 주사위와 의사</span><p>무게가 치우친 주사위의 면별 확률을 알고 싶을 때, 20번 던져 세는 것이 첫 번째 방법, 주사위에게 "뭐 나올 것 같아?"라고 묻는 것이 두 번째, 설계도에 적힌 무게 배분을 직접 보는 것이 세 번째다. 그리고 확률이 왜 필요한지는 의사를 떠올리면 된다. "폐렴입니다"와 "폐렴 80%, 기관지염 15%"는 다르다. 확률이 있어야 확신이 낮을 때 추가 검사를 하고(분기), 여러 검사를 종합하고(결합), 누구를 먼저 볼지 정한다(순위).</p></div>
+
+<h3>3.3 보정: 그 숫자를 믿어도 되나</h3>
+<p>잘 보정된(calibrated) 모델은 "0.8"이라고 말한 예측들을 모아 보면 실제로 약 80%가 맞는다. 개별 답의 보장이 아니라 <b>예측 집단에 대한 통계</b>다.</p>
+<div class="box note"><span class="t">비유: 일기예보</span><p>"강수 확률 70%"라고 한 날을 100일 모았을 때 실제로 70일쯤 비가 왔다면 잘 보정된 예보다. 30일만 왔다면 그 70%는 의미가 없다. 사람들은 보정된 예보를 기준으로 "60% 넘으면 우산"같은 규칙을 만들 수 있다. 예보가 늘 부풀려져 있으면 "이 예보는 20% 빼고 들어야 해" 같은 개인적인 보정을 따로 해야 한다.</p></div>
+<h4>재는 법</h4>
+<ul>
+  <li><b>신뢰도 곡선(reliability diagram)</b>: 예측을 확률 구간(0~0.1, 0.1~0.2, …)으로 나누고 구간마다 실제 정답률을 찍는다. 대각선 위에 놓이면 완벽한 보정, 아래로 처지면 과신, 위로 뜨면 과소신뢰다.</li>
+  <li><b>ECE(Expected Calibration Error)</b>: 구간마다 "예측 평균과 실제 정답률의 차이"를 그 구간의 표본 비율로 가중 평균한 값. 작을수록 좋다. 단, 예측이 한 구간(예: 0.9~1.0)에 몰려 있으면 사실상 그 구간 하나로 결정된다.</li>
+  <li><b>변별력(discrimination)</b>: 맞는 것과 틀린 것을 확률로 얼마나 잘 갈라내는가. AUROC로 잰다.</li>
+</ul>
+<div class="box warn"><span class="t">보정만으로는 쓸모가 없다</span><p>매일 "비 올 확률 30%"라고만 말하는 예보관은 연평균 강수일이 30%라면 완벽하게 보정돼 있다. 하지만 오늘 우산을 챙길지에는 아무 도움이 안 된다. 그래서 보정과 변별력을 반드시 함께 본다. Brier 점수(예측 확률과 실제 결과의 차이 제곱)는 둘을 한꺼번에 반영하는 지표다.</p></div>
+<h4>적정 채점 규칙</h4>
+<p>예측 확률 q와 실제 결과 y로 점수를 매기는 규칙 중, <b>진짜 확률을 그대로 말했을 때만 기대 점수가 최대</b>가 되는 것을 적정 채점 규칙(proper scoring rule)이라 한다(Gneiting &amp; Raftery, 2007). 확신을 부풀리거나 줄이면 반드시 손해를 보게 설계된 규칙이다.</p>
+<div class="tw"><table>
+<tr><th>규칙</th><th>식 (이진, 확률 q, 결과 y∈{0,1})</th><th>성질</th></tr>
+<tr><td>Brier 점수</td><td><code>(q − y)²</code> (작을수록 좋음)</td><td>유계. 틀렸을 때 벌점이 완만함</td></tr>
+<tr><td>로그 손실</td><td><code>−[y·log q + (1−y)·log(1−q)]</code></td><td>교차 엔트로피와 같음. 확신하고 틀리면 벌점이 무한히 커짐</td></tr>
+<tr><td>정답 여부 (0/1)</td><td><code>[가장 높은 선택지 = 정답]</code></td><td>적정하지 않음. 확률을 정직하게 말할 동기가 없다</td></tr>
+</table></div>
+<h4>LLM의 확률은 보정돼 있나</h4>
+<ul>
+  <li>사전학습만 한 큰 모델은 객관식처럼 형식이 갖춰진 문제에서 다음 토큰 확률이 비교적 잘 보정돼 있다(Kadavath 외, 2022, Anthropic).</li>
+  <li>그런데 RLHF 같은 후처리 학습을 거치면 보정이 나빠진다. GPT-4 기술 보고서(2023)가 이를 그래프로 보여줬다.</li>
+  <li>RLHF 모델에서는 토큰 확률보다 말로 표현한 확신도가 오히려 나은 경우가 있다는 보고(Tian 외, 2023)와, 말로 한 확신도도 과신한다는 보고(Xiong 외, 2024)가 함께 있다. "채팅 모델에서 믿을 만한 확률을 꺼내는 법"은 아직 열린 문제다.</li>
+  <li>일반 신경망도 과신하기 쉽다는 것이 잘 알려져 있고(Guo 외, 2017), 흔한 해결책은 검증 데이터로 logit을 일정한 수(temperature)로 나눠 맞추는 <b>temperature 스케일링</b>이다.</li>
+</ul>
+
+<h3>3.4 temperature와 결과가 흔들리는 이유</h3>
+<p><b>temperature</b>는 softmax에 넣기 전에 logit을 나누는 수다. 1보다 크면 분포가 평평해져 다양한 토큰이 뽑히고, 0에 가까우면 가장 높은 토큰만 뽑힌다(greedy). top-k, top-p는 확률이 낮은 후보를 잘라내고 남은 것 중에서 뽑는 방식이다.</p>
+<p>그렇다면 temperature를 0으로 하면 항상 같은 답이 나올까? 실제로는 아니다. 흔히 "GPU 병렬 계산의 부동소수점 덧셈 순서" 탓으로 설명하지만, Thinking Machines Lab의 분석(2025)은 더 구체적인 원인을 지목했다. 추론 서버는 여러 사용자의 요청을 묶어 처리하는데, 많이 쓰는 계산 커널의 결과가 <b>함께 묶인 요청 수(배치 크기)에 따라 미세하게 달라진다</b>. 배치 크기는 그 순간 다른 사용자의 요청에 좌우되니, 내 입장에서는 결과가 무작위로 흔들리는 것처럼 보인다. 이 글은 커널을 배치 크기와 무관하게 만들면 완전히 같은 결과를 얻을 수 있음을 보였다.</p>
+<div class="tw"><table>
+<tr><th>흔들림의 원인</th><th>temperature 0으로 없어지나</th></tr>
+<tr><td>샘플링 (분포에서 뽑기)</td><td>없어진다</td></tr>
+<tr><td>서버 계산의 미세한 차이 (배치 크기 등)</td><td>남는다</td></tr>
+<tr><td>입력 표현 차이 (문구, 순서, 선택지 구성)</td><td>남는다 (무작위가 아니라 결정적 차이)</td></tr>
+<tr><td>모델 버전 변경</td><td>남는다. 중요한 곳에서는 버전을 고정한다</td></tr>
+</table></div>
+<div class="box claim"><span class="t">확률로 받으면 흔들림이 "보인다"</span><p>답만 받으면 결과가 바뀌어도 원래 불안정한 사례였는지 알 수 없다. 확률로 받으면 뒤집히는 사례가 거의 항상 1위와 2위가 비슷한 경계 사례라는 게 드러난다. 그런 사례는 자동 처리하지 않고 사람에게 넘기면 된다. 비결정성이 사라지는 게 아니라 관리할 수 있는 형태로 바뀐다.</p></div>
+</section>
+
+<section id="s4">
+<h2><span class="n">4</span>모델을 가르치는 방법</h2>
+<div class="summary"><b>핵심.</b> LLM은 먼저 방대한 글로 다음 토큰을 맞히며 지식을 쌓고(사전학습), 그다음 여러 단계의 후처리 학습으로 성격이 정해진다. 사람이 좋아하는 답을 쓰게 하는 <b>RLHF</b>(챗봇), 채점기가 맞다고 하는 답을 내게 하는 <b>RLVR</b>(추론 모델), 그리고 확률을 정직하게 만드는 <b>보정 학습</b>(연구 단계, RLCR·RLCD)이 있다. 실제 제품은 이것들을 순서대로 섞는다.</div>
+
+<h3>4.1 사전학습: 초강력 자동완성</h3>
+<p>인터넷 텍스트, 책, 코드 등 수조 토큰의 글에서 "다음 토큰 맞히기"만 반복한다. 이것만으로 문법, 사실 지식, 코딩 능력까지 상당 부분 생긴다. 이렇게 만든 <b>기반 모델(base model)</b>은 글을 자연스럽게 이어 쓰지만, 질문에 답하거나 지시를 따르도록 만들어진 건 아니다. 질문을 주면 답 대신 비슷한 질문 목록을 이어 쓰기도 한다.</p>
+
+<h3>4.2 지도학습(SFT): 모범 답안 따라 하기</h3>
+<p>사람이 직접 쓴 "질문 → 좋은 답" 예시로 추가 학습한다. 지시를 따르는 형식과 말투를 익히는 단계다. 예시의 질이 곧 모델의 태도가 된다.</p>
+
+<h3>4.3 RLHF와 DPO: 사람이 좋아하는 답에 보상</h3>
+<p>InstructGPT 논문(Ouyang 외, 2022)이 정리한 고전적인 과정은 세 단계다.</p>
+<ol>
+  <li>모범 답안으로 지도학습.</li>
+  <li>모델이 낸 여러 답을 사람이 순위 매긴 데이터로 <b>보상 모델</b>을 학습.</li>
+  <li>보상 모델이 높은 점수를 주는 방향으로 강화학습(PPO).</li>
+</ol>
+<p>정답이 없는 대화의 친절함, 말투, 지시 따르기에 맞는 방법이다. 이 방법으로 만든 InstructGPT는 100배 이상 큰 GPT-3보다 사람들이 더 선호했고, 같은 방법이 ChatGPT로 이어졌다. 요즘은 보상 모델과 온라인 강화학습 없이 선호 데이터로 모델을 바로 학습시키는 <b>DPO</b>(Rafailov 외, 2023)도 많이 쓴다. 엄밀히는 강화학습이 아니지만 목적이 같아서 같은 범주로 부른다.</p>
+<div class="box warn"><span class="t">RLHF의 부작용</span><p>사람의 선호를 최적화하다 보니 듣기 좋은 말을 하는 <b>아첨(sycophancy)</b>, 자신감 있게 틀리는 답, 특정 스타일로 쏠리며 다른 가능한 답의 확률을 깎아 버리는 현상이 생길 수 있다. 보상 모델의 허점을 파고드는 <b>보상 해킹(reward hacking)</b>도 알려진 문제다. 3.3에서 본 "후처리 학습 후 보정이 나빠지는" 현상도 여기서 나온다.</p></div>
+
+<h3>4.4 RLVR: 채점기가 맞다고 하는 답에 보상</h3>
+<p>RLVR(Reinforcement Learning with Verifiable Rewards)이라는 이름은 AI2의 Tülu 3 보고서(Lambert 외, 2024)에서 붙었다. 수학 문제나 코딩 과제를 주고, 모델이 생각 과정과 답을 쓰면 <b>프로그램이 자동으로 채점</b>한다. 수학은 정답 일치, 코드는 테스트 통과 여부. 맞으면 1, 틀리면 0을 주고 맞힌 쪽으로 모델을 민다.</p>
+<ul>
+  <li>사람 평가가 필요 없어 대량으로 돌릴 수 있고, 보상 해킹에도 비교적 강하다.</li>
+  <li>대신 자동 채점기가 있는 문제에만 쓸 수 있어서, 수학과 코드에는 강하지만 다른 판단에는 고르지 못한 "들쭉날쭉한 지능"이 된다는 비판이 있다.</li>
+  <li>0/1 보상은 확률을 0과 1로 밀어내 보정을 망가뜨릴 수 있다(4.5).</li>
+</ul>
+<p>이 방법이 유명해진 계기가 DeepSeek-R1(2025)이다. 특히 실험작 <b>DeepSeek-R1-Zero</b>는 기반 모델에 지도학습 없이 강화학습만 적용했다. 알고리즘은 GRPO(DeepSeekMath 논문, 2024), 보상은 답이 맞았는지와 생각을 정해진 태그 안에 썼는지 두 가지뿐이었다. 그런데 학습이 진행되면서 되돌아보기, 다른 풀이 시도 같은 추론 습관이 아무도 가르치지 않았는데 저절로 나타났다. "길게 생각하고 검산하면 정답률이 오른다"는 걸 모델이 스스로 익힌 것이다.</p>
+
+<h3>4.5 보정 학습: 확률을 정직하게</h3>
+<p>RLCR(Damani 외, ICLR 2026, MIT)은 추론 모델이 답과 함께 숫자로 된 확신도를 내게 하고, 보상을 "정답 여부 + Brier 점수"로 준다. 정확도는 RLVR과 같게 유지하면서 보정 오차를 최대 90%까지 줄였고, 학습 분포 밖 과제에서도 더 나았다. 논문은 로그 손실처럼 유계가 아닌 규칙을 보상으로 쓰면 모델이 일부러 틀린 답을 고르도록 유도될 수 있어, Brier처럼 유계인 규칙이 필요하다는 점도 보였다.</p>
+<p>TypeSafe가 Jev를 만들며 주장한 <b>RLCD</b>(Reinforcement Learning for Calibrated Decisions)도 같은 목표를 내세우지만, 구체적인 방법은 공개되지 않았다. 참고로 2023년 학계에 같은 약자의 다른 기법(RL from Contrastive Distillation)이 있으니 헷갈리지 말 것.</p>
+
+<h3>4.6 실제로는 섞어 쓴다</h3>
+<div class="tw"><table>
+<tr><th>모델 (보고서)</th><th>후처리 학습 순서</th></tr>
+<tr><td>InstructGPT (2022)</td><td>지도학습 → 보상 모델 → PPO (고전적 RLHF)</td></tr>
+<tr><td>Tülu 3 / OLMo (AI2, 2024~)</td><td>지도학습 → DPO → RLVR. 데이터·코드·중간 체크포인트까지 공개해 가장 투명하게 확인할 수 있다</td></tr>
+<tr><td>DeepSeek-R1-Zero (2025)</td><td>기반 모델 → RLVR만. 연구 목적의 예외</td></tr>
+<tr><td>DeepSeek-R1 (2025)</td><td>소량의 긴 생각 예시로 시작 → 추론 강화학습 → 모은 데이터로 다시 지도학습 → 마지막 강화학습(수학·코드는 규칙 기반 보상, 일반 대화는 보상 모델)</td></tr>
+<tr><td>Qwen3 (2025)</td><td>긴 생각 예시로 초기 학습 → 규칙 기반 추론 강화학습 → 생각 모드와 일반 모드 합치기 → 규칙 보상과 모델 보상을 섞은 일반 강화학습</td></tr>
+</table></div>
+<div class="box note"><span class="t">비유: 세 가지 채점 방식</span><p>RLHF는 면접관의 호감도로, RLVR은 정답지로, 보정 학습은 "자신 있다고 표시한 문제를 실제로 얼마나 맞혔나"까지 채점하는 방식이다.</p></div>
+
+<h3>4.7 증류: 큰 모델의 능력을 작은 모델로</h3>
+<p><b>증류(distillation)</b>는 큰 모델(선생)의 출력을 작은 모델(학생)이 따라 하도록 학습시키는 방법이다. Hinton 외(2015)는 선생의 정답 하나보다 <b>확률 분포 전체</b>(soft target)를 따라 하게 하면 더 많은 정보가 전달된다는 것을 보였다. "고양이 0.9, 개 0.08, 자동차 0.001"에는 "고양이는 자동차보다 개와 비슷하다"는 지식이 담겨 있기 때문이다. 대형 상용 모델이 확률값 공개를 꺼리는 이유 중 하나다(3.1).</p>
+<p>LLM에서는 큰 모델이 길게 생각해서 푼 풀이를 모아 작은 모델을 학습시키는 방식이 널리 쓰인다. DeepSeek-R1 논문도 R1의 풀이로 작은 오픈 모델들을 학습시켜 추론 능력을 옮긴 결과를 함께 공개했다.</p>
+</section>
+<section id="s5">
+<h2><span class="n">5</span>추론 모델의 짧은 역사</h2>
+<div class="summary"><b>핵심.</b> "답하기 전에 생각하는 모델"이라는 범주는 2024년 9월 OpenAI o1로 등장했다. 2025년 1월 DeepSeek-R1이 레시피를 공개하며 누구나 따라 만들기 시작했고, 그 뒤 1년도 안 돼 추론은 별도 제품이 아니라 주력 모델의 한 <b>모드</b>로 흡수됐다. 지금은 모델이 요청마다 얼마나 생각할지 스스로 정하는 방향으로 가고 있다.</div>
+
+<h3>5.1 타임라인</h3>
+<div class="tw"><table>
+<tr><th>시기</th><th>사건</th><th>의미</th></tr>
+<tr><td>2022.1</td><td>Chain-of-Thought 프롬프팅 논문 (Wei 외)</td><td>"단계별로 생각해 보자"라고 시키기만 해도 추론 성능이 오른다는 발견</td></tr>
+<tr><td>2022.3</td><td>STaR (Zelikman 외)</td><td>모델이 만든 풀이 중 정답에 이른 것만 골라 다시 학습하는 아이디어</td></tr>
+<tr><td>2022.3 / 11</td><td>InstructGPT 논문 / ChatGPT</td><td>RLHF 챗봇의 상징</td></tr>
+<tr><td>2023.5</td><td>Let's Verify Step by Step (OpenAI)</td><td>풀이의 최종 답이 아니라 단계마다 채점하는 방식</td></tr>
+<tr><td>2024.2</td><td>DeepSeekMath</td><td>이후 R1이 쓴 강화학습 알고리즘 GRPO 제안</td></tr>
+<tr><td>2024.9</td><td>OpenAI o1-preview</td><td>첫 "추론 모델" 브랜딩. 대규모 강화학습으로 생각하는 법을 익혔다고 발표. 레시피 비공개</td></tr>
+<tr><td>2024.11</td><td>Tülu 3 보고서, Qwen QwQ-32B-Preview</td><td>RLVR이라는 이름 등장, 공개 가중치 추론 모델의 초기 사례</td></tr>
+<tr><td>2024.12</td><td>Gemini 2.0 Flash Thinking</td><td>구글의 첫 생각 모드 모델</td></tr>
+<tr><td>2025.1</td><td>DeepSeek-R1</td><td>RLVR 레시피를 공개하고 성능으로 증명. 순수 강화학습 실험(R1-Zero)까지 공개하며 업계 표준 레시피가 됨</td></tr>
+<tr><td>2025.2</td><td>Claude 3.7 Sonnet</td><td>Anthropic의 첫 확장 사고 모델. 일반 모드와 생각 모드를 한 모델에 합친 형태</td></tr>
+<tr><td>2025.4</td><td>OpenAI o3, o4-mini</td><td>o 시리즈의 마지막 세대. 풀 버전 o4는 공개되지 않음</td></tr>
+<tr><td>2025.8</td><td>GPT-5</td><td>빠른 모델과 생각하는 모델을 하나의 시스템으로 묶고 라우터가 배정. o 시리즈 이름이 사라짐</td></tr>
+</table></div>
+<p>마케팅상의 원조는 o1이지만, "검증 가능한 보상으로 추론 모델을 만든다"를 레시피와 함께 공개적으로 증명한 첫 사례는 R1이다. 한 회사가 비공개로 방향을 보여 주고, 다른 곳이 공개 재현으로 표준을 만든 셈이다.</p>
+
+<h3>5.2 추론은 왜 주력 모델에 흡수됐나</h3>
+<p>처음엔 추론 모델이 새로운 종류처럼 보였지만, 기술적으로는 같은 기반 모델에 RLVR 단계를 더한 것이었다. 그러니 모델을 따로 두기보다 한 모델이 두 능력을 갖추고 얼마나 생각할지만 조절하는 편이 자연스럽다. 사용자가 모델을 골라야 하는 부담도 준다.</p>
+<ul>
+  <li><b>OpenAI</b>: GPT-5부터 라우터가 요청마다 빠른 쪽과 생각하는 쪽을 배정.</li>
+  <li><b>Anthropic</b>: Claude 3.7 Sonnet부터 한 모델에서 생각을 켜고 끄는 하이브리드. 이후 모델이 스스로 생각할지 정하는 적응형 방식으로 발전(5.4).</li>
+  <li><b>Qwen3</b>: 학습 단계에 "생각 모드와 일반 모드 합치기"를 넣어 처음부터 한 모델로 설계.</li>
+  <li><b>Gemini</b>: 2.5부터 생각 기능을 기본 모델에 내장.</li>
+</ul>
+
+<h3>5.3 "빠른 모드로도 충분하다"는 이유</h3>
+<ul>
+  <li><b>증류</b>: 추론 모델이 길게 생각해서 푼 풀이로 빠른 모델을 학습시킨다(4.7). 빠른 모드는 "생각을 안 하는 모델"이 아니라 "긴 생각의 결과를 몸에 익힌 모델"에 가깝다.</li>
+  <li><b>생각 없는 모드에도 RLVR</b>: DeepSeek-V3-0324는 기반 모델은 그대로 두고, R1 학습에 쓴 강화학습 기법을 가져와 생각 모드 없이도 추론 성능을 크게 올렸다.</li>
+  <li><b>대부분의 요청은 원래 깊은 숙고가 필요 없다</b>: 이메일 다듬기, 개념 설명, 간단한 수정 같은 일은 생각을 길게 시켜도 답이 거의 달라지지 않는다. 추론의 이득이 큰 건 수학, 복잡한 디버깅, 다단계 계획이다.</li>
+  <li><b>적응형 사고</b>: 요즘 모델은 얼마나 생각할지를 스스로 조절한다. 겉의 모드 이름과 실제 계산량이 딱 일치하지 않는다.</li>
+</ul>
+
+<h3>5.4 Claude의 사고 조절: 확장 사고, 적응형 사고, effort</h3>
+<p class="src">2026년 9월 기준 Anthropic 공식 문서 내용. 모델과 설정은 계속 바뀌니 최신 문서를 확인할 것.</p>
+<h4>확장 사고 (수동 방식)</h4>
+<p>Claude가 최종 답 전에 생각 블록을 먼저 쓰는 기능의 원래 방식이다. <code>thinking: {type: "enabled", budget_tokens: N}</code>으로 생각할 토큰 예산을 직접 정한다. 지연 시간을 예측해야 하거나 생각 비용을 정밀하게 통제할 때 유용하다. Claude 4.5 이하 모델에서는 이것이 유일한 사고 방식이고, 4.6에서는 폐기 예정, 4.7 이후 모델은 이 요청을 400 오류로 거부한다. 현재 최신 소형 모델인 Haiku 4.5가 이 방식만 지원하는 것도 세대 차이 때문이다.</p>
+<h4>적응형 사고와 effort</h4>
+<p>적응형 방식에서는 생각이 모델의 선택 사항이다. 요청마다 복잡도를 보고 생각할지와 얼마나 생각할지를 스스로 정한다. 같은 대화 안에서도 생각한 턴과 안 한 턴이 섞일 수 있다. Fable 5와 Mythos 5에서는 이것이 유일한 사고 방식이다. 이 판단을 기울이는 손잡이가 <code>effort</code>다.</p>
+<div class="tw"><table>
+<tr><th>effort</th><th>생각하는 정도</th></tr>
+<tr><td>max</td><td>항상 생각하고, 깊이에 제약이 없음</td></tr>
+<tr><td>xhigh</td><td>항상 깊게 생각하며 폭넓게 탐색</td></tr>
+<tr><td>high (기본값)</td><td>거의 항상 생각하고, 복잡한 과제에서 깊게 추론</td></tr>
+<tr><td>medium</td><td>적당히 생각하고, 간단한 질문은 건너뛸 수 있음</td></tr>
+<tr><td>low</td><td>생각을 최소화하고, 속도가 중요한 간단한 일은 건너뜀</td></tr>
+</table></div>
+<ul>
+  <li><b>비용 통제</b>: 생각 예산을 따로 정하지 않는다. <code>max_tokens</code>가 생각과 답을 합친 출력의 절대 상한이고, effort는 그중 얼마를 생각에 쓸지에 대한 부드러운 방향 제시다.</li>
+  <li><b>프롬프트로 조절</b>: 메시지 끝에 "Please think hard before responding."을 붙이면 더 생각하고, "Answer directly without deliberating."을 붙이면 덜 생각한다. 단, effort를 먼저 조정하라고 권한다.</li>
+  <li><b>요약본과 과금</b>: Claude 4 모델부터 API는 생각 과정의 요약본을 돌려주지만, 과금은 실제로 생성한 전체 생각 토큰 기준이다. 사용량은 <code>usage.output_tokens_details.thinking_tokens</code>에서 확인한다.</li>
+  <li><b>도구 사이의 생각</b>: 적응형 방식은 도구를 쓴 뒤 결과를 보고 다시 생각하는 인터리브드 사고를 자동으로 켠다.</li>
+  <li><b>캐시 주의</b>: 대화 중 effort를 바꾸면 프롬프트 캐시가 깨진다. 대화마다 설정을 하나로 정하고, 특정 턴만 조절할 때는 메시지 문구를 쓰는 게 좋다.</li>
+</ul>
+</section>
+
+<section id="s6">
+<h2><span class="n">6</span>분류와 검색에 쓰는 모델들</h2>
+<div class="summary"><b>핵심.</b> 트랜스포머는 생성만 하는 게 아니다. 문장을 읽고 라벨을 붙이는 <b>분류</b>, 문장을 벡터로 바꾸는 <b>임베딩</b>, 질문과 문서의 관련도를 매기는 <b>리랭커</b>에도 쓰인다. 전통적으로는 BERT 같은 작은 인코더가 이 일을 맡았고, 최근에는 거대 디코더를 분류기로 쓰는 방식(Jev)도 등장했다.</div>
+
+<h3>6.1 BERT: 양방향 인코더</h3>
+<p>BERT(Bidirectional Encoder Representations from Transformers)는 2018년 구글이 발표한 인코더 모델이다. 문장을 앞뒤 양쪽으로 동시에 본다(1.3).</p>
+<ul>
+  <li><b>빈칸 맞히기(Masked Language Model)</b>: 문장 속 토큰의 약 15%를 가리고 맞히게 해서 학습했다. 빈칸을 맞히려면 앞뒤 문맥을 모두 봐야 하니 양방향 이해가 길러진다. 두 문장이 이어지는지 맞히는 과제도 함께 썼다.</li>
+  <li><b>미세조정</b>: 사전학습된 BERT 위에 작은 분류 층을 붙이고, 과제별 라벨 데이터 수천~수만 건으로 조금 더 학습시킨다. 감성 분류, 개체명 인식, 질의응답에서 당시 기록을 대거 갈아 치웠고, 2019년에는 구글 검색에도 들어갔다.</li>
+  <li><b>크기</b>: 기본형 약 1억 1천만, 큰 버전 약 3억 4천만 파라미터. 입력 길이는 512토큰.</li>
+  <li><b>후속 모델</b>: RoBERTa, DistilBERT, DeBERTa, 그리고 2024년의 ModernBERT(입력 8천 토큰대, 빠른 속도).</li>
+</ul>
+
+<h3>6.2 임베딩과 리랭커: 따로 읽기와 같이 읽기</h3>
+<div class="tw"><table>
+<tr><th></th><th>임베딩 모델 (bi-encoder)</th><th>리랭커 (cross-encoder)</th></tr>
+<tr><td>읽는 방식</td><td>질문과 문서를 <b>따로</b> 읽어 각각 벡터로 바꾸고, 벡터끼리 유사도를 잰다</td><td>질문과 문서를 <b>한 입력으로 붙여</b> 함께 읽고 관련도 점수를 낸다</td></tr>
+<tr><td>속도</td><td>문서 벡터를 미리 계산해 두면 수백만 개도 순식간에 비교</td><td>질문마다 문서 하나하나를 새로 읽어야 해서 느림</td></tr>
+<tr><td>정확도</td><td>질문과 문서가 서로를 못 본 채 요약돼 세밀한 차이에 약함</td><td>어텐션이 질문과 문서 사이를 오가서 정확함</td></tr>
+<tr><td>쓰는 자리</td><td>1차: 넓게 건지기</td><td>2차: 정확히 고르기</td></tr>
+</table></div>
+<div class="flow">문서 수백만 개 ─ 임베딩으로 빠르게 ─→ 후보 30개 ─ 리랭커로 정밀하게 ─→ 상위 5개 ─→ 답변 모델
+                  (재현율: 넓게)                     (정밀도: 정확히)</div>
+<p>1차 후보가 관련 문서를 놓치면 어떤 리랭커도 살릴 수 없다. 그래서 검색 품질은 재현율부터 챙긴다. 처음엔 둘 다 BERT 계열 인코더로 만들었지만, 최근에는 LLM 기반도 많다. 예를 들어 Qwen3-Reranker는 질문과 문서를 함께 읽은 뒤 "관련 있나?"에 대한 yes/no 토큰의 확률로 점수를 매기는 방식으로 알려져 있다. 사실상 3.2의 "첫 토큰 확률 읽기"를 리랭킹 전용으로 학습시킨 것이다.</p>
+<div class="box note"><span class="t">비유: 도서관</span><p>임베딩은 모든 책에 미리 분류 번호를 붙여 두고, 질문의 분류 번호와 가까운 서가를 찾아가는 것이다. 빠르지만 책 내용을 질문과 대조해 읽지는 않는다. 리랭커는 그렇게 가져온 책 30권을 질문지를 옆에 펴 놓고 한 권씩 읽어 보며 고르는 것이다.</p></div>
+
+<h3>6.3 BERT vs 거대 디코더를 분류기로 쓰기</h3>
+<p>BERT 시절에는 "분류는 인코더, 생성은 디코더"로 역할이 나뉘어 있었다. 2026년 TypeSafe의 Jev는 거대한 디코더 모델의 지식을 그대로 쓰면서 생성 루프를 떼어내고 분류 출력을 붙인 모델로 평가된다. 둘은 같은 "판단만 하는 모델"이지만 설계가 거의 반대다.</p>
+<div class="tw"><table>
+<tr><th>항목</th><th>BERT 계열</th><th>디코더를 분류기로 (Jev 방식)</th></tr>
+<tr><td>구조</td><td>작은 양방향 인코더</td><td>거대 인과 디코더 (Jev는 MoE로 추정)</td></tr>
+<tr><td>분류 기준을 정하는 때</td><td>학습 시점. 라벨이 바뀌면 다시 학습</td><td>요청 시점. 질문과 선택지를 자연어로 적는다</td></tr>
+<tr><td>필요한 라벨</td><td>과제당 수천~수만 건</td><td>원칙적으로 없음 (검증용은 필요)</td></tr>
+<tr><td>세상 지식</td><td>제한적</td><td>넓음</td></tr>
+<tr><td>입력 길이</td><td>512토큰 (ModernBERT는 8천대)</td><td>수만 토큰</td></tr>
+<tr><td>속도, 비용, 배포</td><td>ms 단위, 거의 무료, 어디서나</td><td>수백 ms, 호출 비용, 서빙 환경 필요</td></tr>
+</table></div>
+<p>공개된 독립 평가(jev-baselines-eval, Banking77 의도 분류)에서 라벨 약 1만 건으로 학습한 작은 인코더 분류기는 약 9ms에 정확도 0.933으로, 프런티어 LLM(0.875)과 Jev(0.832)를 모두 앞섰다. 라벨이 충분하고 기준이 안정적이면 작은 인코더가, 라벨이 없거나 기준이 자주 바뀌거나 배경 지식이 필요하면 거대 모델 방식이 유리하다. 처음엔 큰 모델로 판단하며 라벨을 쌓고, 판단이 굳어지면 작은 모델로 옮기는 증류(4.7) 경로도 있다.</p>
+
+<h3>6.4 MoE: 필요한 전문가만 부르기</h3>
+<p><b>MoE(Mixture of Experts)</b>는 트랜스포머의 일부 층에 여러 개의 "전문가" 신경망을 두고, 토큰마다 라우터가 그중 몇 개만 골라 계산하게 하는 구조다(Shazeer 외, 2017). 전체 파라미터는 크지만 토큰 하나를 처리할 때 쓰는 파라미터(활성 파라미터)는 일부뿐이라, 큰 모델의 지식을 작은 모델에 가까운 계산량으로 쓸 수 있다.</p>
+<ul>
+  <li>예: DeepSeek-V3는 전체 약 6,710억 파라미터 중 토큰당 약 370억만 활성화하며, 14.8조 토큰으로 사전학습됐다.</li>
+  <li>최근 강한 오픈 모델(DeepSeek, Qwen3, GLM, Kimi 등) 상당수가 MoE다.</li>
+  <li>단점: 쓰지 않는 전문가도 메모리에는 모두 올라가 있어야 하고, 라우팅 때문에 서빙이 복잡해진다.</li>
+</ul>
+</section>
+
+<section id="s7">
+<h2><span class="n">부록</span>용어집</h2>
+<dl class="gloss">
+  <dt>토큰</dt><dd>모델이 읽고 쓰는 단위. 단어 조각. 가격과 문맥 한도의 기준(1.1)</dd>
+  <dt>어텐션</dt><dd>각 토큰이 다른 토큰들을 참고해 자기 표현을 만드는 장치(1.2)</dd>
+  <dt>인코더 / 디코더</dt><dd>양방향으로 읽는 부품 / 앞쪽만 보며 한 토큰씩 쓰는 부품(1.3)</dd>
+  <dt>인과(causal) 마스크</dt><dd>각 토큰이 자기보다 앞의 토큰만 보게 하는 제약(1.3)</dd>
+  <dt>logit / softmax</dt><dd>토큰 후보별 날것의 점수 / 그 점수를 합이 1인 확률로 바꾸는 함수(2.1)</dd>
+  <dt>prefill / decode</dt><dd>입력을 한꺼번에 읽는 단계 / 답을 한 토큰씩 쓰는 단계(2.2)</dd>
+  <dt>KV 캐시</dt><dd>prefill 때 계산해 둔 중간 결과. 같은 앞부분을 재사용하게 해 준다(2.2)</dd>
+  <dt>context window</dt><dd>한 번에 볼 수 있는 토큰의 최대 크기. 입력과 출력이 함께 쓴다(2.3)</dd>
+  <dt>CoT / 생각 토큰</dt><dd>답 전에 모델이 쓰는 생각 과정. 생성 토큰이므로 비용과 창을 차지한다(2.4)</dd>
+  <dt>logprobs</dt><dd>토큰 후보별 확률(의 로그)을 함께 돌려받는 옵션(3.1)</dd>
+  <dt>보정 (calibration)</dt><dd>"0.8"이라고 한 예측이 실제로 약 80% 맞는 성질(3.3)</dd>
+  <dt>ECE / AUROC</dt><dd>보정 오차 지표 / 맞는 것과 틀린 것을 가르는 변별력 지표(3.3)</dd>
+  <dt>적정 채점 규칙</dt><dd>진짜 확률을 말할 때만 점수가 최대가 되는 규칙. Brier, 로그 손실(3.3)</dd>
+  <dt>temperature</dt><dd>logit을 나누는 수. 클수록 다양하게, 0에 가까울수록 가장 높은 것만 뽑는다(3.4)</dd>
+  <dt>사전학습 / SFT</dt><dd>다음 토큰 맞히기로 지식 쌓기 / 모범 답안으로 지시 따르기 익히기(4.1, 4.2)</dd>
+  <dt>RLHF / DPO</dt><dd>사람 선호에 맞춘 강화학습 / 선호 데이터로 바로 학습하는 대안(4.3)</dd>
+  <dt>RLVR</dt><dd>자동 채점 가능한 문제로 하는 강화학습. 추론 모델의 핵심(4.4)</dd>
+  <dt>GRPO</dt><dd>DeepSeek이 제안해 R1에 쓴 강화학습 알고리즘(4.4)</dd>
+  <dt>RLCR / RLCD</dt><dd>보정을 보상에 넣은 공개 연구 / TypeSafe가 주장하는 비공개 학습법(4.5)</dd>
+  <dt>증류</dt><dd>큰 모델의 출력으로 작은 모델을 학습시켜 능력을 옮기기(4.7)</dd>
+  <dt>확장 사고 / 적응형 사고</dt><dd>Claude의 생각 기능. 예산을 직접 정하는 방식 / 모델이 스스로 정하는 방식(5.4)</dd>
+  <dt>effort</dt><dd>적응형 사고에서 얼마나 공을 들일지 정하는 설정(5.4)</dd>
+  <dt>BERT</dt><dd>2018년 구글의 양방향 인코더. 미세조정으로 분류에 쓰였다(6.1)</dd>
+  <dt>임베딩 / 리랭커</dt><dd>따로 읽어 벡터로 비교하기 / 같이 읽어 관련도 매기기(6.2)</dd>
+  <dt>MoE</dt><dd>토큰마다 일부 전문가만 계산하는 구조. 전체 파라미터와 활성 파라미터가 다르다(6.4)</dd>
+</dl>
+</section>
+
+<section id="s8">
+<h2><span class="n">출처</span>원 논문과 공식 문서</h2>
+<h3>구조와 추론 과정</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. (2017) — Attention Is All You Need</a></li>
+  <li><a href="https://arxiv.org/abs/1810.04805">Devlin et al. (2018) — BERT</a></li>
+  <li><a href="https://arxiv.org/abs/2307.03172">Liu et al. (2023) — Lost in the Middle</a></li>
+  <li><a href="https://arxiv.org/abs/2512.02556">DeepSeek-AI (2025) — DeepSeek-V3.2</a> (희소 어텐션)</li>
+  <li><a href="https://arxiv.org/abs/1701.06538">Shazeer et al. (2017) — Sparsely-Gated Mixture-of-Experts</a></li>
+  <li><a href="https://arxiv.org/abs/2412.19437">DeepSeek-AI (2024) — DeepSeek-V3 Technical Report</a></li>
+</ul>
+<h3>확률과 보정</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/1706.04599">Guo et al. (2017) — On Calibration of Modern Neural Networks</a></li>
+  <li><a href="https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf">Gneiting &amp; Raftery (2007) — Strictly Proper Scoring Rules</a></li>
+  <li><a href="https://arxiv.org/abs/2207.05221">Kadavath et al. (2022) — Language Models (Mostly) Know What They Know</a></li>
+  <li><a href="https://arxiv.org/abs/2303.08774">OpenAI (2023) — GPT-4 Technical Report</a></li>
+  <li><a href="https://arxiv.org/abs/2305.14975">Tian et al. (2023) — Just Ask for Calibration</a></li>
+  <li><a href="https://arxiv.org/abs/2306.13063">Xiong et al. (2024) — Can LLMs Express Their Uncertainty?</a></li>
+  <li><a href="https://arxiv.org/abs/2403.06634">Carlini et al. (2024) — Stealing Part of a Production Language Model</a></li>
+  <li><a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Thinking Machines Lab (2025) — Defeating Nondeterminism in LLM Inference</a></li>
+</ul>
+<h3>학습 방법</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/2203.02155">Ouyang et al. (2022) — InstructGPT</a></li>
+  <li><a href="https://arxiv.org/abs/2305.18290">Rafailov et al. (2023) — Direct Preference Optimization</a></li>
+  <li><a href="https://arxiv.org/abs/2411.15124">Lambert et al. (2024) — Tülu 3</a></li>
+  <li><a href="https://arxiv.org/abs/2402.03300">Shao et al. (2024) — DeepSeekMath (GRPO)</a></li>
+  <li><a href="https://arxiv.org/abs/2501.12948">DeepSeek-AI (2025) — DeepSeek-R1</a></li>
+  <li><a href="https://arxiv.org/abs/2505.09388">Qwen Team (2025) — Qwen3 Technical Report</a></li>
+  <li><a href="https://arxiv.org/abs/2507.16806">Damani et al. (2026) — Beyond Binary Rewards (RLCR)</a></li>
+  <li><a href="https://arxiv.org/abs/1503.02531">Hinton et al. (2015) — Distilling the Knowledge in a Neural Network</a></li>
+</ul>
+<h3>추론 모델</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/2201.11903">Wei et al. (2022) — Chain-of-Thought Prompting</a></li>
+  <li><a href="https://arxiv.org/abs/2203.14465">Zelikman et al. (2022) — STaR</a></li>
+  <li><a href="https://arxiv.org/abs/2305.20050">Lightman et al. (2023) — Let's Verify Step by Step</a></li>
+  <li><a href="https://platform.claude.com/docs/en/build-with-claude/thinking">Anthropic — Thinking</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost">Steering thinking</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/extended-thinking">Extended thinking</a></li>
+</ul>
+<h3>분류와 검색</h3>
+<ul class="sources">
+  <li><a href="https://github.com/ickma2311/jev-baselines-eval">jev-baselines-eval</a> (지도학습 인코더 vs LLM vs Jev)</li>
+  <li><a href="https://typesafe.ai/blog/introducing-system-one-models-and-jev">TypeSafe — Introducing System One Models &amp; Jev</a></li>
+</ul>
+<p class="src">2026년 9월 기준으로 정리했다. 모델 이름, API 설정, 가격은 빠르게 바뀌니 최신 문서를 확인할 것. 자세한 Jev 내용은 별도 노트 "Jev 완전 해부"에 있다.</p>
+</section>
+
+</div>
+</main>
+</div>
+<script>
+(function(){
+  var root=document.documentElement, btn=document.getElementById('themeBtn');
+  try{var s=localStorage.getItem('llm-basics-theme'); if(s) root.setAttribute('data-theme',s);}catch(e){}
+  btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next=dark?'light':'dark'; root.setAttribute('data-theme',next);
+    try{localStorage.setItem('llm-basics-theme',next);}catch(e){}
+  });
+  var toc=document.getElementById('toc'), mb=document.getElementById('menuBtn');
+  mb.addEventListener('click',function(){var o=toc.classList.toggle('open');mb.setAttribute('aria-expanded',o);});
+  toc.addEventListener('click',function(e){if(e.target.closest('a')){toc.classList.remove('open');mb.setAttribute('aria-expanded','false');}});
+  var links=[].slice.call(toc.querySelectorAll('a')), map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){links.forEach(function(l){l.classList.remove('active')});var a=map[en.target.id];if(a)a.classList.add('active');}});},{rootMargin:'-20% 0px -70% 0px'});
+    document.querySelectorAll('section[id]').forEach(function(s){io.observe(s);});
+  }
+})();
+</script>
+</body>
+</html>
