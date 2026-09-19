@@ -43,7 +43,7 @@ TypeSafe AI가 2026년 9월 15일 공개한 Jev는 문장을 쓰지 않는 모�
 - 헤드라인 성능 수치는 TypeSafe 자체 평가이며, 외부 독립 테스트 결과는 따로 모아 비교했습니다
 - 개인 학습 노트이며 2026년 9월 19일 기준입니다
 
-### [LLM 기초 개념 노트: 글자가 확률이 되기까지](https://nitro527.github.io/unpacked/ai-model-study/)
+### [LLM 기초 개념 노트: 글자가 확률이 되기까지](https://nitro527.github.io/unpacked/llm-basic-study/)
 
 Jev를 공부하다 나온 기초 개념을 한곳에 모은 노트. 트랜스포머가 문장을 읽는 방식, 모델이 다음 토큰의
 확률을 계산해 답을 고르는 원리, RLHF·DPO·RLVR 같은 학습 방법, 추론 모델의 짧은 역사, 생성 대신 분류와
