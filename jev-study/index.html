@@ -420,7 +420,7 @@ state (한 번 읽음) ─┼─ 질문 2 가지 ─→ 확률 읽기 → P(yes)
   <li>확신도를 말하기 전에 불확실성을 따로 분석하게 하면(uncertainty CoT) 보정이 더 좋아졌고, 특히 작은 모델에서 효과가 컸다.</li>
 </ul>
 <p>이 논문은 "보정을 보상으로 직접 최적화하면 정확도를 잃지 않고 확률이 정직해진다"는 RLCD의 핵심 전제가 원리적으로 가능하다는 공개 증거다. 다만 RLCR은 추론 토큰을 쓰는 생성 모델에서 확신도를 숫자로 말하게 하는 방식이고, Jev는 생성 없이 선택지 분포를 직접 내는 모델이라 같은 결과가 그대로 옮겨진다고 볼 수는 없다.</p>
-<div class="box warn"><span class="t">주의: 이건 회사 공개 내용이 아니다</span><p>"적정 채점 규칙을 보상으로 쓴다"는 설명은 외부 해설자들의 재구성이다. 목표(보정된 결정)에서 역으로 추론한 가장 자연스러운 방법일 뿐, TypeSafe가 확인한 적은 없다. 자기가 1년 전에 비슷한 비자기회귀 결정 모델을 만들었다며 "새 과학적 돌파구처럼 발표됐다"고 비판한 개발자 글도 있다.</p></div>
+<div class="box warn"><span class="t">주의: 이건 회사 공개 내용이 아니다</span><p>"적정 채점 규칙을 보상으로 쓴다"는 설명은 외부 해설자들의 재구성이다. 목표(보정된 결정)에서 역으로 추론한 가장 자연스러운 방법일 뿐, TypeSafe가 확인한 적은 없다. 자기가 1년 전에 비슷한 비자기회귀 결정 모델을 만들었다며(그 결과물인 Laya는 8.1 참고) "새 과학적 돌파구처럼 발표됐다"고 비판한 개발자 글도 있다.</p></div>
 <h4>보정만으로는 쓸모가 없다</h4>
 <p>중요한 함정이 하나 있다. 늘 기준 비율만 말하는 모델, 예를 들어 모든 로그에 "장애일 확률 10%"라고 답하는 모델도 전체 장애율이 10%라면 <b>완벽하게 보정</b>돼 있다. 하지만 개별 판단에는 아무 도움이 안 된다. 그래서 보정(calibration)과 함께 <b>변별력</b>(discrimination, 쉬운 사례와 어려운 사례, 정답과 오답을 구분하는 능력)을 따로 봐야 한다. 변별력은 AUROC나 정확도로, 보정은 신뢰도 곡선이나 ECE로 잰다. Brier score는 이 둘을 한꺼번에 반영하는 지표다(보정 항과 분해능 항으로 쪼갤 수 있다).</p>
 
@@ -967,7 +967,27 @@ elif action.choice == "approve_transfer":
 <tr><td>razorback16/openjev</td><td>DiffusionGemma 26B-A4B (Apache-2.0), vLLM</td><td>Jev와 같은 API 형식이라 TypeSafe SDK를 그대로 붙일 수 있음. Docker로 로컬 실행(가중치 약 18GB), 무료 호스팅(Codiv, 입력 1억 토큰 무료)도 있음</td></tr>
 <tr><td>system-one-gemma</td><td>Gemma 3 270M + 점수 헤드</td><td>GPU 없이 돌리려고 만든 초소형 실험작</td></tr>
 <tr><td>ModernBERT 기반 판단 엔진</td><td>ModernBERT 151M</td><td>비자기회귀 판단 엔진, 불확실도 보정 시도</td></tr>
+<tr><td>Laya (Convai Innovations)</td><td>ModernBERT-large 421M, mmBERT-base 322M</td><td>Jev와 같은 질문 형식의 BERT 계열 판단 엔진. 아래 자세히</td></tr>
 </table></div>
+
+<h4>Laya: BERT 계열로 만든 Jev 대항마</h4>
+<p>3.5에서 "1년 전에 비슷한 모델을 만들었는데 새 돌파구처럼 발표됐다"고 비판한 개발자(Nandakishor M)가 공개한 프로젝트다(Apache 2.0). Jev와 같은 모양의 인터페이스(state, choice/score/noul, <code>criteria</code>)를 쓰지만, 속은 거대 디코더가 아니라 작은 <b>BERT 계열 인코더</b>다. 모든 질문을 한 번의 계산으로 처리하고, T4 GPU에서 질문 하나에 약 33ms가 걸린다. 입력 언어를 감지해 체크포인트를 고르는 라우터도 들어 있다.</p>
+<div class="tw"><table>
+<tr><th>체크포인트</th><th>기반 인코더</th><th>크기</th><th>입력 길이</th><th>용도</th></tr>
+<tr><td>laya</td><td>ModernBERT-large</td><td class="num">421M</td><td class="num">512</td><td>영어</td></tr>
+<tr><td>laya-multilingual</td><td>mmBERT-base</td><td class="num">322M</td><td class="num">1,024</td><td>100개 이상 언어</td></tr>
+<tr><td>laya-typed-decisions</td><td>ModernBERT-large</td><td class="num">421M</td><td class="num">1,024</td><td>Jev 공개 벤치마크(typed-decisions)용 미세조정판</td></tr>
+</table></div>
+<p>학습 방법을 "RLCD"라고 부르는데, 적정 채점 규칙을 보상으로 쓰는 GRPO식 강화학습이라고 설명한다. TypeSafe가 공개한 방법이 아니라, 외부 해설자들이 추정했던 방식(3.5)을 이 개발자가 같은 이름으로 구현한 것이다.</p>
+<div class="box warn"><span class="t">README가 스스로 밝힌 단서</span><ul>
+<li><b>라벨 없이는 약하다</b>: 기본 체크포인트는 typed-decisions에서 0.362와 0.342로, 무작위(0.318)보다 조금 낫고 "가장 흔한 답 고르기"(0.461)보다 낮다. Jev(공개 기록 0.727)를 이긴 0.766은 그 벤치마크의 학습용 데이터로 미세조정한 체크포인트의 결과다. 저자도 "제로샷 판단 엔진이 아니라 특화시키기 좋은 빠른 기반"이라고 결론 내린다.</li>
+<li><b>Jev 수치는 직접 잰 게 아니다</b>: API 접근이 없어 제3자 공개 값을 옮겼고, 표본과 프롬프트가 다르다. 속도도 Laya는 로컬 GPU, Jev는 네트워크 포함 값(p50 236~276ms)이라 조건이 다르다.</li>
+<li><b>선택지가 많으면 무너진다</b>: Banking77(77개 선택지)에서 0.425로 Jev(0.870)의 절반이다. 선택지 설명에 쓰는 토큰 예산이 고정돼 있어 77개면 선택지당 3~4토큰뿐이다.</li>
+<li><b>보정은 사후 처리 결과다</b>: 출시 상태로는 과신이 심하고(영어 체크포인트 평균 ECE 0.466), 검증 데이터로 temperature를 맞춘 뒤에야 0.081이 된다. 영어 체크포인트는 크메르어에서 정확도 0%에 확신도 95.2%를 냈다. 저자는 확신도로 걸러 낼 수 없으니 라우터가 필요하다고 설명한다.</li>
+<li><b>입력이 짧다</b>: state에 쓸 수 있는 토큰은 영어 약 320, 다국어 약 768이다(인코더 자체는 더 늘릴 수 있음). 순서형 score 질문이 가장 약하다(SST-5 0.372).</li>
+</ul></div>
+<p>그래도 가치는 분명하다. 라벨 데이터로 미세조정하면 Jev의 공개 벤치마크에서 Jev를 앞설 수 있다는 것, 그리고 그걸 무료 Kaggle GPU 2장으로 약 3만 문항에 4~5시간이면 할 수 있다는 것을 노트북과 함께 공개했다. "BERT 계열은 라벨이 있으면 강하고 없으면 약하다"는 일반론(LLM 기초 노트 6.3)이 그대로 드러난 사례다.</p>
+
 
 <h3>8.2 기존 오픈 LLM을 Jev식으로 쓰게 해주는 라이브러리</h3>
 <h4>TheoLeeCJ/OpenJev</h4>
@@ -1126,6 +1146,7 @@ elif action.choice == "approve_transfer":
   <li><a href="https://github.com/TheoLeeCJ/openjev">TheoLeeCJ/openjev</a></li>
   <li><a href="https://github.com/ikermoel/open-alternative-jev">ikermoel/open-alternative-jev</a></li>
   <li><a href="https://github.com/razorback16/openjev">razorback16/openjev</a></li>
+  <li><a href="https://github.com/NandhaKishorM/laya">NandhaKishorM/laya</a> (BERT 계열 판단 엔진, <a href="https://github.com/NandhaKishorM/laya/blob/main/BENCHMARKS.md">BENCHMARKS.md</a>)</li>
   <li><a href="https://github.com/akash-kamat/system-one-gemma">akash-kamat/system-one-gemma</a></li>
   <li><a href="https://github.com/hev/jev-rerank">hev/jev-rerank</a> (리랭커, BEIR 결과·보정 검사)</li>
   <li><a href="https://github.com/zhuyansen/jev-search-rerank-eval">zhuyansen/jev-search-rerank-eval</a> (9,831쌍 독립 평가, 판정자 순환)</li>
