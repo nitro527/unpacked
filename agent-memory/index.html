@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>에이전트 메모리 2026 — 원본을 남길 것인가, 정리할 것인가</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF1F4; --sheet:#FFFFFF; --ink:#1B2433; --ink-2:#4A5568; --rule:#D5DBE3;
+  --signal:#2F5DE0; --signal-soft:#E3EAFC;
+  --claim:#2F5DE0; --claim-bg:#EDF2FE;
+  --warn:#B7791F; --warn-bg:#FDF5E6;
+  --note:#1F7A6A; --note-bg:#E7F4F1;
+  --code-bg:#F3F5F8;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,"D2Coding",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#10151D; --sheet:#171E29; --ink:#E4E9F0; --ink-2:#A3AFBF; --rule:#2A3443;
+    --signal:#7C9BFF; --signal-soft:#1F2A45;
+    --claim:#7C9BFF; --claim-bg:#1A2440;
+    --warn:#E5B45A; --warn-bg:#2E2618;
+    --note:#5CC7B2; --note-bg:#15302B;
+    --code-bg:#1D2531;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#10151D; --sheet:#171E29; --ink:#E4E9F0; --ink-2:#A3AFBF; --rule:#2A3443;
+  --signal:#7C9BFF; --signal-soft:#1F2A45;
+  --claim:#7C9BFF; --claim-bg:#1A2440;
+  --warn:#E5B45A; --warn-bg:#2E2618;
+  --note:#5CC7B2; --note-bg:#15302B;
+  --code-bg:#1D2531;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.78;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--signal)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+code,pre,kbd{font-family:var(--mono);font-size:.88em}
+code{background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.55;border:1px solid var(--rule)}
+pre code{background:none;padding:0}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 18px 40px 22px;border-right:1px solid var(--rule);font-size:14px;line-height:1.5}
+nav.toc .brand{font-weight:700;font-size:15px;margin-bottom:4px}
+nav.toc .sub{color:var(--ink-2);font-size:12.5px;margin-bottom:18px}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:t}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 8px;border-radius:6px;color:var(--ink-2);text-decoration:none}
+nav.toc a:hover{background:var(--signal-soft);color:var(--ink)}
+nav.toc a.active{background:var(--signal-soft);color:var(--ink);font-weight:500}
+nav.toc .num{display:inline-block;min-width:1.7em;margin-right:4px;font-family:var(--mono);font-size:12px;color:var(--signal)}
+.theme-btn{margin-top:18px;background:none;border:1px solid var(--rule);color:var(--ink-2);padding:6px 10px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
+main{padding:36px clamp(18px,4vw,56px) 80px;min-width:0}
+.col{max-width:760px}
+header.hero{margin-bottom:56px}
+.hero h1{font-size:clamp(28px,4.2vw,42px);line-height:1.25;margin:0 0 14px;letter-spacing:-.01em}
+.hero p.lede{font-size:18px;color:var(--ink-2);max-width:640px;margin:0 0 28px}
+.meta{font-size:13px;color:var(--ink-2)}
+/* signature: live decision card */
+.decision{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:20px 22px;max-width:640px}
+.decision .state{font-family:var(--mono);font-size:13px;color:var(--ink-2);border-left:3px solid var(--rule);padding:4px 0 4px 12px;margin-bottom:16px;line-height:1.6}
+.decision .q{font-size:14.5px;font-weight:500;margin:14px 0 8px}
+.decision .q small{font-weight:400;color:var(--ink-2);font-family:var(--mono);font-size:12px;margin-left:6px}
+.bar{display:grid;grid-template-columns:120px 1fr 52px;align-items:center;gap:10px;font-size:13.5px;margin:4px 0}
+.bar .track{display:block;height:10px;background:var(--code-bg);border-radius:5px;overflow:hidden}
+.bar .fill{display:block;height:100%;background:var(--signal);border-radius:5px;width:var(--w);transform-origin:left;animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.bar.dim .fill{background:color-mix(in srgb,var(--signal) 40%,transparent)}
+.bar .v{font-family:var(--mono);font-size:12.5px;text-align:right;color:var(--ink-2)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.decision .foot{margin-top:14px;font-size:12.5px;color:var(--ink-2)}
+section{margin:0 0 72px;scroll-margin-top:20px}
+h2{font-size:26px;line-height:1.35;margin:0 0 6px;padding-top:8px;border-top:2px solid var(--ink)}
+h2 .n{font-family:var(--mono);font-size:15px;color:var(--signal);margin-right:10px;vertical-align:2px}
+h3{font-size:19px;margin:36px 0 8px}
+h4{font-size:16px;margin:24px 0 6px}
+p{margin:0 0 14px}
+ul,ol{padding-left:1.3em;margin:0 0 14px}
+li{margin:4px 0}
+.summary{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:14px 0 26px;font-size:15.5px}
+.summary b{color:var(--signal)}
+.box{border-left:4px solid;border-radius:0 8px 8px 0;padding:12px 16px;margin:18px 0;font-size:15.5px}
+.box p:last-child,.box ul:last-child{margin-bottom:0}
+.box .t{font-weight:700;font-size:13.5px;display:block;margin-bottom:4px}
+.box.claim{border-color:var(--claim);background:var(--claim-bg)}
+.box.claim .t{color:var(--claim)}
+.box.warn{border-color:var(--warn);background:var(--warn-bg)}
+.box.warn .t{color:var(--warn)}
+.box.note{border-color:var(--note);background:var(--note-bg)}
+.box.note .t{color:var(--note)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;margin:10px 0 0}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.legend .l1::before{background:var(--claim)}.legend .l2::before{background:var(--warn)}.legend .l3::before{background:var(--note)}
+.tw{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.6}
+th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+th{background:var(--code-bg);font-weight:500;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;font-family:var(--mono);font-size:13.5px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0 24px}
+.stat{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
+.stat .k{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--ink)}
+.stat .d{font-size:13px;color:var(--ink-2);line-height:1.5}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;margin:12px 0 20px;font-size:15px}
+dl.gloss dt{font-weight:500;font-family:var(--mono);font-size:14px;padding-top:2px}
+dl.gloss dd{margin:0;color:var(--ink)}
+.flow{font-family:var(--mono);font-size:13px;line-height:1.5;white-space:pre;overflow-x:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;margin:14px 0 20px}
+details{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:10px 14px;margin:10px 0}
+details summary{cursor:pointer;font-weight:500}
+details[open] summary{margin-bottom:8px}
+.src{font-size:13px;color:var(--ink-2)}
+.sources li{font-size:14px;margin:6px 0}
+.menu-btn{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:fixed;inset:0 30% 0 0;max-width:320px;background:var(--paper);z-index:20;transform:translateX(-102%);transition:transform .25s ease;box-shadow:0 0 0 100vw transparent}
+  nav.toc.open{transform:none;box-shadow:0 0 0 100vw rgba(0,0,0,.35)}
+  .menu-btn{display:inline-block;position:fixed;right:14px;bottom:14px;z-index:30;background:var(--ink);color:var(--paper);border:none;border-radius:22px;padding:10px 16px;font:inherit;font-size:14px}
+  main{padding-top:24px}
+  .bar{grid-template-columns:92px 1fr 46px}
+  dl.gloss{grid-template-columns:1fr}
+  dl.gloss dd{margin-bottom:8px}
+}
+
+/* signature: two memories card */
+.memcard{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:20px 22px;max-width:680px}
+.memcard .mc-head{font-weight:700;font-size:15px;margin-bottom:12px}
+.mc-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mc-label{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-bottom:8px}
+.mc-log{font-size:13.5px;line-height:1.55;border-left:3px solid var(--rule);padding:3px 0 3px 10px;margin:6px 0}
+.mc-log .ts{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-right:6px}
+.mc-log.keep{border-left-color:var(--signal);background:var(--signal-soft)}
+.mc-note{font-size:13.5px;line-height:1.55;background:var(--code-bg);border-radius:6px;padding:10px 12px}
+.mc-lost{margin-top:10px;font-size:13px;color:var(--warn);border:1px dashed var(--warn);border-radius:6px;padding:6px 10px;text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--warn) 60%,transparent)}
+.memcard .foot{margin-top:14px;font-size:12.5px;color:var(--ink-2)}
+.stage{font-size:14px;color:var(--ink-2);border:1px dashed var(--rule);border-radius:8px;padding:10px 14px;margin:12px 0 4px}
+.stage b{color:var(--ink)}
+figure{margin:22px 0 26px}
+figure svg{width:100%;height:auto;display:block;font-family:var(--sans)}
+figcaption{font-size:13px;color:var(--ink-2);margin-top:10px;padding-left:12px;border-left:2px solid var(--rule)}
+p.src{font-size:13px;color:var(--ink-2)}
+@media (max-width:900px){.mc-grid{grid-template-columns:1fr}}
+.tw table{min-width:560px}
+.tw th,.tw td{overflow-wrap:normal;word-break:keep-all}
+figure{overflow-x:auto}
+@media (max-width:640px){figure svg{min-width:640px}}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn" aria-controls="toc" aria-expanded="false">목차</button>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="목차">
+  <div class="brand">에이전트 메모리 2026</div>
+  <div class="sub">개인 학습 노트 · 2026-12-19 기준</div>
+  <ol>
+    <li><a href="#s0"><span class="num">0</span>한눈에 보기</a></li>
+    <li><a href="#s1"><span class="num">1</span>출발점: Bitter Lesson</a></li>
+    <li><a href="#s2"><span class="num">2</span>원본이 이긴다는 근거들</a></li>
+    <li><a href="#s3"><span class="num">3</span>통합은 학습시켜라</a></li>
+    <li><a href="#s4"><span class="num">4</span>Dreaming 해부</a></li>
+    <li><a href="#s5"><span class="num">5</span>더 넓은 지형</a></li>
+    <li><a href="#s6"><span class="num">6</span>메모리 벤치마크 자세히</a></li>
+    <li><a href="#s7"><span class="num">7</span>종합: 설계 원칙</a></li>
+    <li><a href="#s8"><span class="num">8</span>복습 질문</a></li>
+    <li><a href="#s9"><span class="num">9</span>출처</a></li>
+  </ol>
+  <button class="theme-btn" id="themeBtn" type="button">다크/라이트 전환</button>
+</nav>
+<main>
+<div class="col">
+<header class="hero">
+  <h1>에이전트 메모리 2026<br>원본을 남길 것인가, 정리할 것인가</h1>
+  <p class="lede">"에이전트는 무엇을 어떻게 기억해야 하는가"를 두고 2026년에 나온 글과 논문을 원문 기준으로 정리했습니다. 원본 로그를 그대로 검색하면 충분하다는 쪽, 기억을 정리(통합)해야 한다는 쪽, 그리고 둘을 겹쳐 쌓는 쪽까지 차례로 따라갑니다.</p>
+  <div class="memcard" role="img" aria-label="같은 대화를 원본 로그로 남긴 경우와 요약 노트로 남긴 경우의 비교. 요약 노트에서는 나중에 필요한 정보 하나가 빠졌다">
+    <div class="mc-head">같은 대화, 두 가지 기억</div>
+    <div class="mc-grid">
+      <div class="mc-col">
+        <div class="mc-label">원본 로그 (그대로 저장)</div>
+        <div class="mc-log"><span class="ts">09:12</span> 사용자: 배포는 금요일 말고 목요일에 해 주세요</div>
+        <div class="mc-log"><span class="ts">09:14</span> 에이전트: 스테이징 테스트 3건 실패, 모두 인증 모듈</div>
+        <div class="mc-log keep"><span class="ts">09:20</span> 사용자: 인증 모듈은 다른 팀 소유라 건드리지 마세요</div>
+      </div>
+      <div class="mc-col">
+        <div class="mc-label">요약 노트 (정리해서 저장)</div>
+        <div class="mc-note">사용자는 주중 배포를 선호. 테스트 일부 실패, 수정 필요.</div>
+        <div class="mc-lost">빠진 것: 인증 모듈은 건드리지 말 것</div>
+      </div>
+    </div>
+    <div class="foot">다음 주에 에이전트가 테스트를 고치려 한다면, 요약 노트만 가진 쪽은 손대면 안 되는 모듈부터 고칠 수 있다. 정리는 나중에 무엇이 필요할지 모르는 상태에서 버릴 것을 정한다. (설명용 예시)</div>
+  </div>
+  <div class="legend" aria-label="박스 색 범례"><span class="l1">원문의 주장·결과</span><span class="l2">비판·주의점</span><span class="l3">내 노트·비유</span></div>
+</header>
+
+<section id="s0">
+<h2><span class="n">0</span>한눈에 보기</h2>
+<div class="summary"><b>한 문단 요약.</b> LLM 에이전트는 세션이 끝나면 모든 것을 잊는다. 이를 메우는 메모리 시스템은 대개 대화를 요약하거나 사실을 뽑아 저장하는데, 2026년에는 "그 정리 단계가 오히려 정보를 잃게 만든다"는 결과가 연달아 나왔다. 원본 로그를 그대로 두고 강한 모델이 SQL·grep으로 직접 찾게 하면 전용 메모리 시스템과 비슷하거나 더 낫다는 것이다. 반대편에서는 Anthropic과 OpenAI가 세션 사이에 메모리를 재작성하는 "dreaming"을 제품으로 냈고, 학계는 "언제 무엇을 정리할지"를 학습시키는 방향으로 갔다. 원문을 읽어 보면 두 진영은 생각보다 가깝다. 공통 결론은 <b>원본은 지우지 않는 진실의 소스로 두고, 정리한 결과는 원본을 대체하지 말고 가리키는 층으로 얹는다</b>는 것이다.</div>
+
+<div class="stats">
+  <div class="stat"><div class="k">85.7%</div><div class="d">원본 로그 검색만으로 낸 DolphinBench 점수. Mem0는 70.7% (Hatchery)</div></div>
+  <div class="stat"><div class="k">54%</div><div class="d">메모리 없이 풀던 ARC-AGI 문제 중, 정답으로 통합한 메모리를 준 뒤 틀린 비율 (GPT-5.4)</div></div>
+  <div class="stat"><div class="k">13% → 48%</div><div class="d">dreaming 세션을 2개에서 128개로 늘렸을 때 wiki만으로 맞힌 채점 기준 비율 (Anthropic)</div></div>
+  <div class="stat"><div class="k">+20%</div><div class="d">AGENTS.md 같은 context 파일이 늘린 추론 비용. 성공률은 개선 없음 (ETH Zurich)</div></div>
+  <div class="stat"><div class="k">1회</div><div class="d">메모리 오염 공격이 성공하는 데 필요한 쓰기 횟수. 이후 모든 세션에 영향</div></div>
+</div>
+
+<h3>이 노트를 읽는 순서</h3>
+<p>1장은 출발점이 된 Hatchery의 글, 2장은 같은 방향의 연구, 3장은 반대·보완 쪽 연구, 4장은 dreaming의 실제 모습, 5장은 메모리 연구의 더 넓은 영역(가중치 메모리, 보안, 팀 공유, 코딩 에이전트), 6장은 메모리 벤치마크를 하나씩 뜯어보고 신뢰도 문제와 점수 읽는 법을 정리, 7장은 종합이다. 처음 읽을 때는 0장과 7장을 먼저 보고 나머지를 읽어도 된다.</p>
+
+<h3>용어집</h3>
+<p>문서 전체에서 반복해서 나오는 말이다. 막힐 때 돌아와서 보면 된다.</p>
+<dl class="gloss">
+  <dt>에이전트 메모리</dt><dd>에이전트가 경험(사용자와의 대화, 맡은 작업)에서 얻어 세션이 끝난 뒤에도 남겨 두는 지식. Anthropic 정의는 가중치 변경, 한 대화 안의 맥락 학습, 컴팩션은 여기서 뺀다(4장).</dd>
+  <dt>encoding</dt><dd>경험을 저장할 형태로 바꾸는 단계. 요약, 사실 추출, 임베딩 등.</dd>
+  <dt>consolidation (통합)</dt><dd>이미 저장된 기억을 여러 세션에 걸쳐 다시 정리하고 추상화하는 단계. 사람의 수면 중 기억 정리에 빗댄다.</dd>
+  <dt>retrieval</dt><dd>필요할 때 기억을 찾아오는 단계.</dd>
+  <dt>open-loop / closed-loop</dt><dd>결과를 보지 않고 정해진 규칙대로 한 번에 처리하면 open-loop, 결과를 보고 다시 찾거나 고치면 closed-loop. 예: 상위 k개를 한 번 붙이는 검색은 open-loop, 에이전트가 검색 결과를 읽고 다시 검색하면 closed-loop.</dd>
+  <dt>raw log (원본 로그)</dt><dd>가공 없이 순서대로 쌓은 이벤트 기록. 지우거나 고치지 않는다(불변, immutable).</dd>
+  <dt>episodic / semantic / procedural</dt><dd>무슨 일이 있었는지 그대로의 기억 / 뽑아낸 사실 / 일하는 방법(절차). 인지과학에서 온 구분.</dd>
+  <dt>compaction</dt><dd>컨텍스트 창이 차면 오래된 대화를 요약으로 바꿔 끼우는 것.</dd>
+  <dt>dreaming</dt><dd>쉬는 시간에 지난 세션 기록을 다시 읽고 메모리 파일을 고치고 재작성하는 백그라운드 통합. 가중치는 바뀌지 않는다.</dd>
+  <dt>sleep-time compute</dt><dd>질문이 오기 전에 미리 추론해 두는 연산. dreaming의 이론적 배경(3장).</dd>
+  <dt>FTS5 / BM25 / grep</dt><dd>SQLite의 전문 검색 기능 / 단어 빈도 기반의 고전 검색 점수 / 문자열이 그대로 들어 있는 줄을 찾는 명령. 셋 다 "의미"가 아니라 "글자"로 찾는다.</dd>
+  <dt>임베딩 검색 (벡터 검색)</dt><dd>문장을 숫자 벡터로 바꾸고 뜻이 가까운 것을 찾는 검색.</dd>
+  <dt>parametric memory</dt><dd>경험을 모델 가중치(LoRA 등)에 직접 써 넣는 메모리(5장).</dd>
+  <dt>KV 캐시</dt><dd>모델이 입력을 읽으며 토큰마다 계산해 둔 중간 결과. 길어질수록 메모리를 많이 먹는다.</dd>
+  <dt>memory poisoning (메모리 오염)</dt><dd>악성 내용을 메모리에 심어 이후 세션의 행동을 조작하는 공격(5장).</dd>
+  <dt>context 파일</dt><dd>AGENTS.md, CLAUDE.md처럼 세션 시작 때마다 에이전트에게 읽히는 설명 파일.</dd>
+  <dt>skill</dt><dd>도구와 메모리를 어떻게 조합해 일할지 담은 재사용 가능한 절차 묶음. 에이전트의 "근육 기억"이라고 부르기도 한다.</dd>
+</dl>
+</section>
+
+<section id="s1">
+<h2><span class="n">1</span>출발점: The Bitter Lesson for Agent Memory</h2>
+<div class="stage"><b>이 장의 무대.</b> Hatchery의 Arjun Kumar가 2026년 12월 2일 공개한 글. 기존 메모리 시스템들을 한 틀로 비교하고, "정리 없이 원본 로그만 검색하는" 시스템으로 벤치마크를 돌렸다. 회사 블로그 글이며 동료 심사를 거친 논문은 아니다.</div>
+<div class="summary"><b>핵심.</b> 무엇이 필요할지는 질문이 온 뒤에야 알 수 있으니, 압축은 쿼리 시점으로 미루자. 메모리 시스템이 할 일은 지우지 않는 이벤트 로그를 싸게 검색하게 만드는 것이다.</div>
+
+<h3>1.1 제목과 비유</h3>
+<p>제목은 리치 서튼(Rich Sutton)의 에세이 「The Bitter Lesson」에서 왔다. AI 70년 역사에서 사람이 지식을 손으로 넣은 방법은 결국 범용 탐색과 학습을 대규모 연산으로 돌린 방법에 졌다는 교훈이다. Hatchery는 이것을 메모리에 적용한다. 사람이 설계한 요약·추출 규칙보다, 원본을 그대로 두고 점점 똑똑해지는 모델이 직접 찾게 하는 편이 결국 이긴다는 주장이다.</p>
+<p>글은 영화 <i>메멘토</i>로 시작한다. 주인공 레너드는 사고 뒤 새 기억을 만들지 못해 폴라로이드, 메모, 문신으로 맥락을 이어 간다. 저자는 모델이 바로 이 상태(새 기억을 못 만드는 기억상실)이고 메모리 시스템은 그 우회로라고 본다. 결론에서 비유를 한 번 더 민다. 레너드에게 인생 전체의 녹화본이 있었다면, 압축된 메모에 기대기보다 녹화본을 검색하는 편이 나았을지 모른다는 것이다.</p>
+<div class="box claim"><span class="t">원문 발췌 (Hatchery, 결론부)</span><p>"Memory systems should focus on reducing the cost of search over an immutable event log."</p><p>메모리 시스템은 불변 이벤트 로그를 검색하는 비용을 줄이는 데 집중해야 한다는 뜻이다.</p></div>
+
+<h3>1.2 메모리를 보는 틀</h3>
+<p>저자는 메모리를 "미래의 불확실성을 줄이는 정보"로 정의하고, 모든 시스템을 encoding → consolidation → retrieval 세 단계로 나눈다. 그리고 각 단계가 open-loop(정해진 규칙대로 한 번)인지 closed-loop(결과를 보고 다시 시도)인지로 분류한다.</p>
+<div class="tw"><table>
+<tr><th>시스템</th><th>저장하는 것</th><th>encoding</th><th>consolidation</th><th>retrieval</th></tr>
+<tr><td>Compaction</td><td>요약 체크포인트</td><td>open (창이 차면 요약)</td><td>없음</td><td>open (요약을 앞에 붙임)</td></tr>
+<tr><td>Mastra</td><td>날짜가 붙은 요약</td><td>open (observer)</td><td>open (reflector)</td><td>open (요약을 앞에 붙임)</td></tr>
+<tr><td>Mem0</td><td>원자 단위 사실 벡터</td><td>open (턴마다 추출)</td><td>없음</td><td>open (top_k 검색)</td></tr>
+<tr><td>Supermemory</td><td>사실 + 시간 그래프</td><td>open (묶어서 추출)</td><td>open (백그라운드 dreaming)</td><td>open (프로필 + 하이브리드 검색)</td></tr>
+<tr><td>Codex</td><td>요약 + 원본 트랜스크립트</td><td>open (유휴 시 요약)</td><td>open (루트 세션 인덱스)</td><td>혼합 (요약 open + 읽기 closed)</td></tr>
+<tr><td>Letta / Claude</td><td>git 파일 또는 연결된 wiki</td><td>closed (셸·파일 도구)</td><td>open (sleep / dreaming)</td><td>closed (고정 파일 + 에이전트 검색)</td></tr>
+<tr><td><b>Raw logs</b></td><td>불변 이벤트 로그</td><td>추가만 (encoding 없음)</td><td>없음</td><td>closed (에이전트가 FTS5·SQL로 검색)</td></tr>
+</table></div>
+<div class="box note"><span class="t">내 노트</span><p>표를 세로로 읽으면 저자의 논리가 보인다. 대부분의 시스템은 encoding 단계에서 이미 무엇을 버릴지 정한다(open-loop). Raw logs만 저장 단계에서 아무것도 버리지 않고, 판단을 전부 검색 시점의 closed-loop로 미룬다.</p></div>
+
+<h3>1.3 실험 설정</h3>
+<p>Raw-log 시스템은 encoding도 consolidation도 없다. 에이전트에게 읽기 전용 도구만 준다.</p>
+<div class="tw"><table>
+<tr><th>변형</th><th>도구</th><th>쓰인 벤치마크</th></tr>
+<tr><td>멀티세션 (<code>sessions</code>)</td><td><code>sessions_list</code> 세션 목록, <code>sessions_search</code> FTS5 검색, <code>sessions_read</code> 특정 턴 구간 원문 읽기, <code>sessions_query</code> 읽기 전용 SQL</td><td>LongMemEval V1·V2</td></tr>
+<tr><td>단일세션 (<code>log</code>)</td><td><code>describe</code> 이벤트 종류·필드 확인, <code>search</code> FTS5 검색, <code>query</code> 읽기 전용 SQL</td><td>DolphinBench, BEAM, CL-Bench</td></tr>
+<tr><td>로그 + wiki dreaming</td><td>위 도구 + wiki 읽기·검색 도구. 작업 에이전트는 <code>wiki_note</code>로 메모만 남기고, 별도 dreamer가 <code>wiki_write</code>로 wiki를 쓴다</td><td>CL-Bench의 wiki 비교군</td></tr>
+</table></div>
+
+<h3>1.4 결과</h3>
+<div class="tw"><table>
+<tr><th>벤치마크</th><th>Raw logs</th><th>비교 대상</th></tr>
+<tr><td>DolphinBench (600과제, 리더보드 모델 GPT-5.6 Luna)</td><td class="num">85.7% ($4.73)</td><td>Graphon V1 84.0% ($11.84), Supermemory 83.0% ($71.18), Mem0 70.7% ($96.21), Hindsight 69.5%, Honcho 68.5%, 기본 내장 메모리 65.7%. Graphon과 Supermemory는 자체 발표값</td></tr>
+<tr><td>LongMemEval V1-S (약 11.5만 토큰, 500문항)</td><td class="num">94.6%</td><td>—</td></tr>
+<tr><td>LongMemEval V1-M (약 150만 토큰, 500문항)</td><td class="num">92.2%</td><td>—</td></tr>
+<tr><td>LongMemEval V2 (Small, 451문항)</td><td class="num">79.8%</td><td>AgentRunbook-C 81.2%보다 낮음 ※. 저자도 밝히듯 AgentRunbook-C 역시 원본 기록을 에이전트가 검색하는 방식(파일 grep)이다</td></tr>
+</table></div>
+<p class="src">※ LongMemEval-V2 논문 초록은 AgentRunbook-C를 평균 72.5%로 보고한다. Hatchery가 인용한 81.2%와 다른 이유(모델이나 설정 차이로 보임)는 글에서 확인하지 못했다.</p>
+
+<p>저자가 더 강조하는 것은 <b>모델이 좋아질수록 점수가 같이 오른다</b>는 점이다. 같은 도구로 모델만 바꿨다.</p>
+<div class="tw"><table>
+<tr><th>벤치마크</th><th>약한 모델 → 강한 모델</th></tr>
+<tr><td>DolphinBench</td><td>GPT-6 Luna 87.2% ($2.47) → GPT-6.1 Terra 90.5% ($20.32) → GPT-6.1 Sol 93.8% ($36.38). 같은 모델에 기록 50만 토큰을 통째로 넣으면 74.0% ($23.66) → 82.8% → 91.7% ($309.15)로, 모든 단계에서 원본 검색이 더 높고 비용은 약 10분의 1</td></tr>
+<tr><td>LongMemEval V1</td><td>Luna → GPT-6.1 Sol: S +8.8, M +10.8 포인트</td></tr>
+<tr><td>BEAM 100K / 500K / 1M / 10M</td><td>Luna → Sol: +6.4 / +4.9 / +9.9 / +13.8 포인트 (10M은 53.2% → 67.0%)</td></tr>
+</table></div>
+<p>기록이 길수록(BEAM 10M) 모델 향상의 효과가 커진다. 정리된 메모리는 만든 시점의 모델 수준에 묶이지만, 원본 검색은 검색하는 모델이 좋아지는 만큼 같이 좋아진다는 것이 저자의 해석이다.</p>
+
+<h3>1.5 Dreaming을 붙이면?</h3>
+<p>Continual Learning Bench의 database_exploration(중간에 스키마가 바뀌는 상태 유지형 SQL 에피소드 40개)에서, 작업 뒤 wiki를 쓰는 dreaming 단계를 추가해 비교했다. 값은 평균 보상이며 5회 실행 평균이다.</p>
+<div class="tw"><table>
+<tr><th>모델</th><th class="num">메모리 없음</th><th class="num">raw log</th><th class="num">raw log + wiki</th><th class="num">wiki 효과</th></tr>
+<tr><td>Opus 5.5</td><td class="num">0.422</td><td class="num">0.768</td><td class="num">0.757</td><td class="num">−0.011</td></tr>
+<tr><td>GPT-6.1 Terra</td><td class="num">0.282</td><td class="num">0.727</td><td class="num">0.723</td><td class="num">−0.004</td></tr>
+<tr><td>GPT-6.1 Sol</td><td class="num">0.368</td><td class="num">0.676</td><td class="num">0.715</td><td class="num">+0.039 (실행 간 편차 범위 안)</td></tr>
+<tr><td>GPT-6 Luna</td><td class="num">0.197</td><td class="num">0.442</td><td class="num">0.560</td><td class="num">+0.118</td></tr>
+<tr><td>Haiku 5.5</td><td class="num">0.216</td><td class="num">0.293</td><td class="num">0.427</td><td class="num">+0.134</td></tr>
+<tr><td>Sonnet 5.5</td><td class="num">0.350</td><td class="num">0.407</td><td class="num">0.634</td><td class="num">+0.227</td></tr>
+</table></div>
+<p>원본 로그만으로 최상위 모델의 점수가 메모리 없을 때의 약 2배가 됐다. wiki는 작거나 중간급 모델에 도움이 됐지만 가장 강한 모델에서는 효과가 사라졌다. 저자는 wiki가 약한 모델의 발판 역할을 하고, 강한 모델은 필요한 것을 원본 로그에서 더 잘 재구성한다고 해석한다. 글에 실린 사례는 이렇다. 상점 재고 DB가 중간에 마이그레이션돼서 가격 열이 셋(prc, prc_usd, prc_v2)으로 늘어난 함정 문제에서, 로그와 wiki를 모두 가진 Sonnet 5.5는 DB 쿼리를 네 번 하고도 틀린 답을 추측했다. 노트에 마이그레이션 뒤 써야 할 열이 적혀 있지 않았기 때문이다. 원본 로그만 가진 Opus 5.5는 로그에서 "electronics price"를 검색해 바뀐 열을 찾아낸 뒤, DB 쿼리 한 번으로 정답을 냈다.</p>
+<div class="box warn"><span class="t">비교 주의</span><p>Anthropic도 같은 CL-Bench 계열로 결과를 냈지만(4장) 설정이 다르다. Hatchery는 상태를 유지하는 자체 변형을 썼고 Anthropic은 CL-Bench 1.0 데이터베이스 과제를 썼다. 두 글의 숫자를 나란히 놓고 비교하면 안 된다.</p></div>
+
+<h3>1.6 제안: L0 / L1 / L2</h3>
+<p>저자는 능동적 추론(active inference) 이론을 빌려 온다. 에이전트가 검색하는 것은 불확실성을 줄이려는 "인식적 탐색"이고, 행동 하나가 줄여 주는 불확실성의 기대값이 "인식적 가치"다. 메모리 저장소의 목표는 원본 로그를 검색하는 일의 인식적 가치를 키우는 것이고, 방법은 두 가지다. 검색 단계를 아예 없애거나(캐싱), 짧게 만드는 것(어디를 보면 될지 알려 주는 정보 냄새, information scent)이다.</p>
+<div class="tw"><table>
+<tr><th>층</th><th>내용</th><th>거리</th></tr>
+<tr><td>L0 핫 캐시</td><td>미리 계산해 둔 값. 자주 쓰이는 만큼만 둔다</td><td>0단계 (찾을 필요 없음)</td></tr>
+<tr><td>L1 인덱스</td><td>로그 속 위치를 가리키는, 냄새가 강한 포인터</td><td>1단계</td></tr>
+<tr><td>L2 이벤트 로그</td><td>손실 없는 진실의 소스. 용량 무제한</td><td>그 이상</td></tr>
+</table></div>
+<p>아래층일수록 더 많이 담고 한 단계 더 멀다. 근거로 Letta의 sleep-time 논문(3장)을 인용한다. 미리 계산하기는 질문을 예측할 수 있을 때만 이득이라는 결과다.</p>
+<div class="box note"><span class="t">비유</span><p>CPU 캐시 계층(L1/L2/메인 메모리)과 같은 그림이다. 자주 쓰는 것은 가까이 두고, 나머지는 멀리 두되 절대 버리지 않는다. 캐시가 틀려도 메인 메모리에서 다시 읽으면 된다.</p></div>
+
+<h3>1.7 감안할 점</h3>
+<div class="box warn"><span class="t">읽을 때 감안할 것</span><ul>
+<li>Graphon·Supermemory 수치는 각 회사가 직접 발표한 값이다.</li>
+<li>저자는 raw-log 시스템의 기반인 Tardigrade 라이브러리를 만드는 사람이다. 글은 Hatchery 홍보로 끝난다.</li>
+<li>프롬프트는 BEAM-100K 20문항으로 조정했고, 결과는 특정 모델 버전과 채점 모델에 의존한다.</li>
+<li>L0/L1/L2 설계는 제안만 했고, 글 안에서 구현하거나 평가한 결과는 없다.</li>
+</ul></div>
+</section>
+<section id="s2">
+<h2><span class="n">2</span>원본이 이긴다는 근거들</h2>
+<div class="stage"><b>이 장의 무대.</b> Hatchery와 별개로 나온 연구들이다. 하나는 "통합하면 메모리가 망가진다"는 실험(2.1), 하나는 요약 단계의 실패 유형 정리(2.2), 나머지는 "가공하지 않은 원문을 검색만 해도 강하다"는 결과들(2.3~2.5)이다. 2.4는 이 결론에 단서를 다는 연구라 함께 읽어야 한다.</div>
+<div class="summary"><b>핵심.</b> LLM이 메모리를 계속 고쳐 쓰면 쓸모가 오히려 떨어질 수 있고, 원문을 글자 검색으로 찾는 단순한 방법이 정교한 메모리 시스템과 맞먹는다. 다만 원문 검색만으로 끝나지는 않는다. 원문 위에 고르는 인덱스를 얹었을 때 가장 좋았다.</div>
+
+<h3>2.1 Useful Memories Become Faulty When Continuously Updated by LLMs</h3>
+<p class="src">Dylan Zhang 외 6명, arXiv 2605.12978, NeurIPS 2026</p>
+<p>사람은 경험을 하나하나 저장하지 않고 공통 구조를 추려 추상화한다. 에이전트 메모리 연구도 이를 따라, 지난 궤적을 LLM에게 요약시켜 "교훈 은행"을 만들고 계속 갱신하는 방식을 많이 쓴다. 이 논문은 그 갱신이 실제로 어떤 결과를 내는지 본다.</p>
+<div class="box claim"><span class="t">결과</span><ul>
+<li>통합을 계속 진행하면 메모리의 쓸모가 처음엔 오르다가 떨어지고, 메모리를 아예 안 쓸 때보다 낮아지기도 한다. ScienceWorld에서는 메모리 크기와 상관없이 20단계 무렵 정점을 찍고 100단계까지 떨어졌다. WebShop에서는 정리된(AWM) 메모리가 예시 8개일 때 0.64에서 128개일 때 0.20(메모리 없음과 같음)으로 떨어졌지만 원본 궤적은 버텼다.</li>
+<li>원인은 경험이 아니라 통합 단계다. 같은 궤적이라도 갱신 주기를 바꾸면 질적으로 다른 메모리가 나온다.</li>
+<li>GPT-5.4는 정답 풀이를 넣어 통합한 메모리를 받고도, 메모리 없이 풀던 ARC-AGI 문제의 54%를 틀렸다. 재료가 완벽해도 정리 과정에서 망가진다는 뜻이다.</li>
+<li>RETAIN(보존)·DELETE(삭제)·CONSOLIDATE(통합)를 고를 수 있는 ARC-AGI Stream 환경에서, 원본을 기본으로 보존하는 에이전트가 통합을 강제당한 에이전트보다 정확도가 2배였다. 자동 모드에서 에이전트는 스스로 원본 보존을 먼저 택했고, 통합(추상화)을 아예 끄고 보존·삭제만 허용한 설정도 자동 모드와 같거나 나았다.</li>
+</ul></div>
+<p>저자들의 권고는 두 가지다. 원본 에피소드를 1급 증거로 취급하고, 통합은 매 상호작용 뒤 자동으로 돌리지 말고 명시적인 관문을 거쳐 하라는 것이다. 장기적으로는 증거를 덮어쓰지 않고 통합할 수 있는 LLM이 필요하다고 덧붙인다.</p>
+<div class="box note"><span class="t">비유</span><p>회의록을 매일 다시 요약해서 원본은 버리고 요약만 남긴다고 생각해 보자. 요약의 요약이 쌓일수록 처음엔 정리돼 보이지만, 어느 순간부터는 원래 무슨 말이 오갔는지 아무도 확인할 수 없는 문서가 된다.</p></div>
+
+<h3>2.2 MemFail</h3>
+<p class="src">arXiv 2605.26667 (2026년 5월). 초록과 소개 부분만 확인함</p>
+<p>Mem0, A-MEM, SimpleMem, StructMem 네 시스템을 진단 데이터셋 다섯 개로 시험했다. 압축·갱신·망각 장치가 오히려 새 실패 유형을 만든다는 것이 요지다. 예를 들어 저장 전에 대화를 과하게 요약하거나, 경험을 요약하면서 중요한 인과 관계를 빼먹는다.</p>
+
+<h3>2.3 파일과 grep만으로도 된다</h3>
+<p>여러 팀이 독립적으로, 정교한 메모리 구조 없이 원문을 글자로 검색하는 에이전트가 강하다는 결과를 냈다.</p>
+<div class="tw"><table>
+<tr><th>연구</th><th>방법</th><th>결과</th></tr>
+<tr><td>Letta, "Is a Filesystem All You Need?" (2025-08)</td><td>대화를 파일로 두고 <code>search_files</code>, <code>grep</code> 도구만 준 에이전트 (GPT-4o mini)</td><td>LoCoMo 74.0%. Mem0가 보고한 최고 그래프 변형은 68.5%</td></tr>
+<tr><td>Is Grep All You Need? (Sen 외, 2026-05)</td><td>같은 에이전트에 grep과 벡터 검색을 각각 붙여 LongMemEval 116문항 비교. 자체 하네스와 Claude Code·Codex·Gemini CLI 사용</td><td>대체로 grep이 더 정확했다. 하지만 점수는 어떤 하네스와 도구 호출 방식을 쓰느냐에 크게 좌우됐다</td></tr>
+<tr><td>SmartSearch (Derehag 외, 2026-03)</td><td>저장할 때 LLM으로 구조화하지 않는다. 검색은 결정적 파이프라인이고, 학습된 부분은 순위를 정하는 CrossEncoder+ColBERT 융합 단계 하나뿐이다</td><td>LoCoMo 93.5%, LongMemEval-S 88.4%. 전체 컨텍스트 기준선보다 토큰을 8.5배 적게 썼다</td></tr>
+</table></div>
+<p>Letta는 메모리 품질이 메모리 도구 자체보다 에이전트가 컨텍스트를 다루고 도구를 부르는 능력에 더 좌우된다고 결론 내렸다. 동시에 LoCoMo 같은 단순 회상 벤치마크로는 메모리를 제대로 잴 수 없다고도 했다.</p>
+<p>SmartSearch의 출발점은 흥미롭다. 셸을 받은 에이전트가 메모리를 찾는 행동을 보니 거의 정해진 순서(질문에서 이름 뽑기 → 그 글자로 검색 → 읽기)였다. 그렇다면 그 단계에 LLM 비용을 낼 필요가 없다는 것이다.</p>
+<div class="box note"><span class="t">함께 읽기</span><p>규모가 커지면 BM25 같은 키워드 검색이 오히려 이기는 지점이 있다는 연구는 같은 저장소의 <a href="../large-scale-search/">「검색은 규모에서 갈린다」</a>에 정리했다.</p></div>
+
+<h3>2.4 단서: 원문 검색만으로 끝은 아니다</h3>
+<p class="src">Chen 외, "Exploring Cross-Scenario Generality of Agentic Memory Systems: Diagnostics and a Strong Baseline", AACL 2026</p>
+<p>대부분의 메모리 시스템이 한 가지 상황에만 맞춰져 있다는 문제의식에서, 기준 시스템 12개를 5개 상황(개인 대화, 대형 코퍼스 검색, 에이전트 궤적 회상, 메모리 스트레스 테스트, 실제 에이전트 작업)에서 정확도·토큰 비용·지연으로 비교했다.</p>
+<div class="tw"><table>
+<tr><th>계열</th><th>시스템</th></tr>
+<tr><td>메모리 없음</td><td>Long context (기준)</td></tr>
+<tr><td>노트 기반</td><td>SimpleMem, Mem0</td></tr>
+<tr><td>다중 저장소</td><td>PlugMem, LightMem</td></tr>
+<tr><td>OS식 계층</td><td>MemoryOS</td></tr>
+<tr><td>그래프</td><td>HippoRAGv2, AMA-Agent</td></tr>
+<tr><td>원문 검색</td><td>DCI-Lite, DCI-Lite+Sum</td></tr>
+<tr><td>RL 학습</td><td>Mem-T, MemRL</td></tr>
+</table></div>
+<p>인덱스 없이 원문을 grep과 범위 제한 읽기로 찾는 DCI-Lite가 기존 시스템 중 평균 순위 상위권(5.20)이었다. 저자들은 여기에 인덱스 조회를 더한 AutoMEM을 제안했다. 에이전트가 정규식 검색, 기록 읽기, 코퍼스 덤프, 인덱스 그래프 조회 중에서 고르고, 판정자가 증거가 충분한지 확인해 부족하면 다시 찾는다.</p>
+<div class="tw"><table>
+<tr><th>지표</th><th class="num">DCI-Lite</th><th class="num">AutoMEM</th></tr>
+<tr><td>LoCoMo</td><td class="num">45.0</td><td class="num">67.5</td></tr>
+<tr><td>LongMemEval-S</td><td class="num">17.0</td><td class="num">57.0</td></tr>
+<tr><td>평균 순위 (낮을수록 좋음)</td><td class="num">5.20</td><td class="num">2.75</td></tr>
+</table></div>
+<p class="src">이 논문의 LoCoMo·LongMemEval 점수는 자체 평가 설정 기준이라 위 2.3의 다른 논문 점수와 직접 비교할 수 없다.</p>
+<div class="box claim"><span class="t">결론</span><ul>
+<li>모든 과제에서 이기는 방법은 없다.</li>
+<li>만들 때 정한 저장 형식은 단계 수준의 증거를 놓치고, 한 번만 찾는 검색은 저장된 증거를 못 꺼낸다.</li>
+<li><b>에이전트가 직접 조종하는 원문 검색 + 골라 쓰는 인덱스 조회</b>가 평균 순위가 가장 좋았다. 인덱스 조회를 빼면 AutoMEM은 DCI-Lite로 돌아간다.</li>
+<li>실제 에이전트 작업에서는 어떤 메모리 방법도 학습된 정책을 따라잡지 못했다. 저자들은 텍스트 메모리 자체의 한계로 본다.</li>
+</ul></div>
+<div class="box note"><span class="t">내 노트</span><p>이 결과는 Hatchery의 L1(인덱스) + L2(원본) 구조를 실험으로 뒷받침하는 쪽에 가깝다. "원본만"이 아니라 "원본 + 원본을 가리키는 인덱스"가 이겼다.</p></div>
+
+<h3>2.5 Mnemon: 원본 기록, 빠른 판단, 느린 생각</h3>
+<p class="src">Guangren Wang, arXiv 2609.36059, 2026년 9월</p>
+<p>대부분의 메모리 시스템은 쓰는 시점에 대화를 사실, 그래프, 유형별 메모리로 바꾼다. Mnemon은 그 반대로 쓸 때는 아무것도 정하지 않는다. 메모리 작업을 빠른 판단(System 1)과 느린 추론(System 2)으로 나눈 것이 특징이다.</p>
+<div class="flow">쓰기   대화 원문 그대로 저장 (LLM 없음, 기록마다 임베딩 1개)
+         │
+읽기   System 2 (LLM)   턴마다 검색 5개 + 정보 요구 최대 3개 계획
+         │
+       검색            BM25 + 임베딩 → 순위 융합(RRF)
+         │
+       System 1 (Jev)  기록마다: 필요한가? 아직 유효한가? 어느 요구를 채우나?
+         │
+       규칙            기록 풀 48개, 3라운드 같은 예산으로 최종 컨텍스트 조립
+         │
+       답변 모델 (변경 없음)
+
+백그라운드 통합: 원본을 가리키는 인덱스(주제 타임라인, 값의 변화 이력, 상시 지시)만 만든다.
+                 원본을 대체하지 않는다.</div>
+<p>System 1 역할의 Jev는 유형이 정해진 예/아니오 질문에 확률로 답하는 의사결정 모델이다. Jev 자체는 <a href="../jev-study/">「Jev 완전 해부」</a>에 정리했다.</p>
+<div class="tw"><table>
+<tr><th>지표</th><th>결과</th></tr>
+<tr><td>LoCoMo (gpt-4.1-mini 답변)</td><td>91.7%. OmniMemEval이 재평가한 14개 시스템 중 1위 (MemOS 88.83%)</td></tr>
+<tr><td>LongMemEval-S (gpt-4.1-mini)</td><td>83.8%, 2위 (MemOS 89.2%). 질문당 컨텍스트 약 3.8k 토큰</td></tr>
+<tr><td>System 2를 DeepSeek-V4.1-Flash로</td><td>LoCoMo 92.2%, LongMemEval-S 94.4% (DeepSeek 채점 기준. gpt-4.1-mini 채점으로는 92.8%, 93.4%)</td></tr>
+<tr><td>BEAM-10M</td><td>51.2 (OmniMemEval이 보고한 11개 시스템은 43.3~59.8). 100K → 10M에서 질문당 비용은 1.11배만 증가</td></tr>
+<tr><td>판단 정확도 (AUC)</td><td>Jev 0.942, DeepSeek 0.900, gpt-4.1-mini 0.853. Jev가 3~11배 빠름</td></tr>
+</table></div>
+<p>같은 LoCoMo 질문에서, 쓰는 시점에 정리하는 Jev-Mem보다 읽는 시점에 원본을 판단하는 Mnemon이 7.3포인트 높았다.</p>
+<div class="box warn"><span class="t">감안할 것</span><ul>
+<li>저자 스스로 밝히듯 LoCoMo와 LongMemEval-S로 개발했고, 통합 기능은 HaluMem과 BEAM-100K 결과를 본 뒤 설계했다. 따로 떼어 둔 평가용 벤치마크가 없다.</li>
+<li>대화 메모리만 평가했다. 문서, 작업, 로그 같은 저장소는 설계상 가능하다고만 했고 시험하지 않았다.</li>
+<li>Jev는 상용 비공개 모델이다.</li>
+</ul></div>
+</section>
+
+<section id="s3">
+<h2><span class="n">3</span>통합은 버리지 말고 학습시켜라</h2>
+<div class="stage"><b>이 장의 무대.</b> 2장과 반대 방향 또는 보완하는 연구들이다. 통합을 버리자는 게 아니라, "언제 무엇을 통합할지"를 고정 규칙 대신 학습된 정책이 정하게 하자는 흐름이다. 3.1은 2025년 논문이지만 이 흐름의 이론적 출발점이라 넣었다.</div>
+<div class="summary"><b>핵심.</b> 미리 정리하는 것은 질문이 예측 가능할 때 확실히 이득이다. 그래서 최근 연구는 통합을 매번 하지 않고, 학습된 정책이 시점과 대상을 고르게 한다. 정리의 결과물도 "요약된 사실"보다 "일하는 절차"로 옮겨 가고 있다.</div>
+
+<h3>3.1 Sleep-time Compute (Letta, 2025)</h3>
+<p class="src">Kevin Lin 외, arXiv 2504.13171, 2025년 4월</p>
+<p>추론 모델은 질문을 받은 뒤 오래 생각할수록 정확해지지만, 그만큼 사용자는 기다리고 비용은 늘어난다. 이 논문은 에이전트가 놀고 있는 시간(sleep time)에 가지고 있는 맥락을 미리 정리하고 추론해 두자고 제안했다.</p>
+<div class="box claim"><span class="t">결과</span><ul>
+<li>같은 정확도에 필요한 질문 시점(test-time)의 연산이 약 5배 줄었다 (Stateful GSM-Symbolic, Stateful AIME).</li>
+<li>미리 하는 연산을 늘리면 정확도가 GSM-Symbolic에서 최대 13%, AIME에서 최대 18% 올랐다.</li>
+<li>같은 맥락에 관련 질문이 여러 개 오면, 미리 한 연산을 나눠 써서 질문당 평균 비용이 2.5배 줄었다.</li>
+<li>효과는 사용자 질문을 얼마나 예측할 수 있느냐와 강하게 상관됐다.</li>
+</ul></div>
+<div class="box warn"><span class="t">조건</span><p>질문이 예측 불가능한 일회성이면 미리 한 연산은 순수 낭비다. Hatchery가 이 논문을 인용한 이유도 이 조건 때문이다.</p></div>
+
+<h3>3.2 Auto-Dreamer: 오프라인 통합기를 학습시키다</h3>
+<p class="src">Chongrui Ye 외 (UIUC, UC San Diego), arXiv 2605.20616, NeurIPS 2026</p>
+<p>기존 방법은 기억을 모으는 일과 정리하는 일을 하나의 온라인 갱신으로 묶는다. 그래서 매번 지금 세션의 제한된 근거만 보고 메모리를 고친다. Auto-Dreamer는 뇌과학의 보완 학습 시스템(CLS) 이론을 설계 원칙으로 삼아 둘을 나눴다. 빠른 기록기는 세션마다 메모리를 추가하고, 느린 통합기는 주기적으로 메모리 은행의 한 구역을 골라 새로 정리한다.</p>
+<ul>
+<li><b>통합기의 동작</b>: 검색, 항목 확인, 원본 궤적 다시 읽기, 합성 같은 도구를 정해진 횟수 안에서 쓰고, 그 구역 전체를 더 작은 새 항목 묶음으로 바꾼다.</li>
+<li><b>학습</b>: Qwen3-14B에서 시작해 GRPO로 학습했다. 보상은 작업 성과에 반사실 항을 더한 것이다. 항목을 무작위로 가려 보고, 가렸을 때 성과가 떨어지는 항목은 쓸모 있다고 보상하고 중복 항목은 벌점을 준다.</li>
+<li><b>학습 데이터</b>: ScienceWorld 궤적만 썼다.</li>
+</ul>
+<div class="tw"><table>
+<tr><th>환경 (연속 배치)</th><th>Auto-Dreamer</th><th>가장 강한 기준 시스템</th></tr>
+<tr><td>ScienceWorld</td><td>41.1%, 메모리 6.9k 토큰</td><td>UMEM 34.1%, 80.9k 토큰</td></tr>
+<tr><td>ALFWorld (학습에 안 쓴 환경)</td><td>60.2%, 10.9k 토큰</td><td>UMEM 58.4%, 62.9k 토큰</td></tr>
+<tr><td>WebArena (학습에 안 쓴 환경)</td><td>52.3%, 927 토큰. 보고된 것 중 최고</td><td>Mem-α, UMEM은 컨텍스트 한계로 실행 못 함</td></tr>
+</table></div>
+<p>이미 만들어진 메모리 은행을 한 번 정리하는 설정에서도 ALFWorld 72.7%(ExpeL 70.1%), ScienceWorld 44.3%(Mem0 42.0%)였다. 비교 대상은 메모리 없음, Reflexion·ExpeL(성찰), AWM·Memp(절차 메모리), ReasoningBank·Mem0(구조화 저장소), LightMem(두 시간 척도, 프롬프트 방식), Mem-α·UMEM(RL로 학습한 기록기)이다.</p>
+<div class="box warn"><span class="t">저자들이 밝힌 한계</span><ul>
+<li>텍스트 환경 세 개에서만 평가했다.</li>
+<li>기록기와 저장 형식을 고정했고, 다른 기록기에서도 되는지는 시험하지 않았다.</li>
+<li>검색 예산이 작아서(상위 3개) 작은 메모리 은행에 유리하다.</li>
+<li>시드나 과제 순서에 따른 편차는 측정하지 않았다.</li>
+</ul><p>한계 목록과 별개로, 정성 분석에서는 학습된 통합기가 국소적으로 쓸모 있는 세부를 너무 압축해 ALFWorld의 특정 과제군(불빛 아래 물건 보기)에서 오히려 손해를 본 사례도 보고했다.</p></div>
+<div class="box note"><span class="t">내 노트</span><p>2.1의 "통합하면 망가진다"와 모순처럼 보이지만, 그 논문이 비판한 것은 LLM에게 매번 고쳐 쓰게 하는 방식이다. Auto-Dreamer는 정리를 따로 떼어 학습시켰고, 원본 궤적을 다시 읽는 도구를 줬다. 통합을 하더라도 원본에 다시 접근할 수 있느냐가 갈림길로 보인다.</p></div>
+
+<h3>3.3 MemCon: 메모리 관리를 제어 문제로</h3>
+<p class="src">Eric Hanchen Jiang 외 13명, arXiv 2607.13591, 2026년 7월</p>
+<p>에이전트의 메모리 연산(찾기, 계획 주입, 통합, 망각)을 마르코프 결정 과정으로 보고, 언제 무엇을 할지를 가벼운 표 형태의 문맥 밴딧(UCB 탐색)이 정한다. 학습 신호는 작업마다 성공/실패 하나뿐이고, 추가 LLM 호출이 없다.</p>
+<p>저자들의 주장은 고정 휴리스틱 하나로는 부족하다는 것이다. 맞는 메모리 연산은 작업 진행도, 메모리 상태, 에이전트의 학습 단계에 따라 다르고, 긴 작업 흐름에서는 메모리가 지저분해지지 않도록 통합과 망각이 필요하다.</p>
+<div class="box claim"><span class="t">결과 (초록 기준)</span><p>벤치마크 6개, 에이전트 프레임워크 3개, LLM 3종에서 기존 메모리 방법보다 작업 성공률이 최대 15.2포인트 높았고 토큰 사용은 5~20% 줄었다.</p></div>
+
+<h3>3.4 강화학습으로 메모리를 관리하는 다른 연구들</h3>
+<div class="tw"><table>
+<tr><th>연구</th><th>내용</th></tr>
+<tr><td>Memory-R1 (ACL 2026)</td><td>메모리 관리자(ADD/UPDATE/DELETE)와 답변 에이전트를 PPO·GRPO로 학습. QA 152쌍만으로 강한 기준 시스템을 넘었다. 규칙 기반이 모순을 만나면 DELETE+ADD로 메모리를 쪼개는 반면, 학습된 관리자는 UPDATE 한 번으로 합쳤다</td></tr>
+<tr><td>Mem-α</td><td>질의응답 정확도와 메모리 품질을 보상으로 삼아 메모리를 어떻게 구성할지 RL로 학습</td></tr>
+<tr><td>AgeMem</td><td>장기·단기 메모리 관리를 에이전트 정책 하나로 합쳐 학습. 학습 후 검색을 덜 하면서도 성능이 올랐다</td></tr>
+</table></div>
+
+<h3>3.5 사실 기억에서 절차 기억으로</h3>
+<p>2026년 서베이들이 공통으로 짚는 흐름이 있다. 정리의 결과물이 "요약된 사실"에서 "일하는 방법"으로 옮겨 가고 있다는 것이다.</p>
+<ul>
+<li>에이전트 메모리 서베이(Huang 외, arXiv 2602.06052)는 단기 기억이 실행 중 어떤 경험을 받아들일지 거르고, 장기 기억이 그것을 재사용 가능한 지식과 skill로 통합하는 고리를 에이전트가 스스로 발전하는 경로로 본다.</li>
+<li>Agent Skills 서베이(arXiv 2605.07358)는 skill을 도구·메모리·실행 맥락을 조율하는 재사용 가능한 how-to 산출물로 정의하고, 에이전트의 "근육 기억"이라고 부른다. 단계별로 다시 추론하지 않게 해 실행을 줄여 준다는 것이다.</li>
+</ul>
+<div class="box note"><span class="t">비유</span><p>신입이 선배의 업무 일지를 전부 외울 필요는 없다. 필요하면 일지를 찾아보면 된다. 하지만 "이 시스템은 배포 전에 꼭 캐시를 비워야 한다" 같은 노하우는 체크리스트로 따로 정리해 두는 편이 낫다. 사실은 찾아보고, 절차는 정리해 둔다.</p></div>
+</section>
+<section id="s4">
+<h2><span class="n">4</span>Dreaming 해부</h2>
+<div class="stage"><b>이 장의 무대.</b> 3장의 "통합"이 제품이 된 모습이다. 중심은 Anthropic의 엔지니어링 글 「The components of agent memory」(2026-11-06)이고, OpenAI의 ChatGPT 메모리 개편(2026-06)을 함께 본다. Hatchery가 비판한 대상이 바로 이것이다.</div>
+<div class="summary"><b>핵심.</b> Dreaming은 쉬는 시간에 지난 세션 기록을 다시 읽고 메모리를 고치고 정리하는 작업이다. Anthropic의 결과를 자세히 보면, 질문이 반복되는 대형 코퍼스에서는 효과가 크지만 텍스트 검색으로 바로 찾히는 과제에서는 이득이 없었다. 그리고 Anthropic 스스로 <b>트랜스크립트 검색을 기반으로 두고 wiki는 그 위에 얹으라</b>고 권고한다. Hatchery와의 실제 거리는 생각보다 가깝다.</div>
+
+<h3>4.1 Anthropic의 문제의식</h3>
+<p>Claude는 다음에 무슨 일이 올지 모르는 채로 무엇을 기억할지 정해야 한다. 글은 이를 뇌에 빗댄다. 해마는 경험을 빠르게 기록하고, 잠자는 동안 그중 일부가 장기 지식으로 정리된다. Dreaming은 이 두 번째 과정을 흉내 내, 로그와 대화 기록을 오프라인에서 다시 보며 실수를 고치고 노트를 쓰고 메모리 구조를 만든다.</p>
+<p>메모리의 정의도 좁게 잡았다. 경험에서 얻어 세션 사이에 남는, 나중에 읽을 수 있는 맥락만 메모리로 본다. 가중치 변경, 한 대화 안의 맥락 학습, 컴팩션은 뺀다.</p>
+
+<h3>4.2 메모리 계층</h3>
+<div class="tw"><table>
+<tr><th>층 (아래에서 위로)</th><th>내용</th></tr>
+<tr><td>1. 트랜스크립트</td><td>세션의 이벤트 로그. 검색할 수 있다</td></tr>
+<tr><td>2. 메모리 노트</td><td>작업 중 Claude가 적는 눈에 띄는 관찰. 로그에 표시하거나 메모리 저장소에 둔다</td></tr>
+<tr><td>3. 메모리 표현</td><td>wiki처럼 한 주제에 대해 Claude가 관리하는, 서로 연결된 페이지 묶음</td></tr>
+<tr><td>4. 주입되는 맥락</td><td>매 세션 시작 때 불러오는 내용</td></tr>
+</table></div>
+<p>Dreaming은 아래층을 읽고 위층에 쓴다. 1층 트랜스크립트가 Hatchery의 L2(원본 로그)에 해당한다는 점이 중요하다. Anthropic도 원본을 버리지 않는다.</p>
+
+<h3>4.3 실험들</h3>
+<h4>CL-Bench 1.0 데이터베이스 과제 (평균 보상)</h4>
+<div class="tw"><table>
+<tr><th>모델</th><th class="num">메모리 없음</th><th class="num">메모리 있음</th></tr>
+<tr><td>Opus 5.5</td><td class="num">0.655</td><td class="num">0.838</td></tr>
+<tr><td>Sonnet 5.5</td><td class="num">0.644</td><td class="num">0.833</td></tr>
+<tr><td>Opus 5</td><td class="num">0.564</td><td class="num">0.828</td></tr>
+<tr><td>Opus 4.7</td><td class="num">0.383</td><td class="num">0.700</td></tr>
+<tr><td>Sonnet 5</td><td class="num">0.306</td><td class="num">0.610</td></tr>
+<tr><td>Sonnet 4.6</td><td class="num">0.330</td><td class="num">0.364 (메모리를 읽고 검증하라는 프롬프트를 더하면 0.641)</td></tr>
+</table></div>
+<p>Anthropic은 Opus 5를 규칙, 검증, 경고를 스스로 기록하며 학습 고리를 닫은 첫 모델로 꼽는다. Sonnet 4.6은 답하기 전에 메모리를 읽는 경우가 절반이 안 됐지만 Sonnet 5는 10번 중 9번 읽었다.</p>
+<div class="box warn"><span class="t">비교 주의</span><p>1.5의 Hatchery 수치(Opus 5.5 0.422 → 0.768)와는 과제 설정이 다르다. "메모리 없음" 기준값부터 다르므로 두 표를 섞어 읽으면 안 된다.</p></div>
+
+<h4>포켓몬 레드</h4>
+<div class="tw"><table>
+<tr><th>모델</th><th>남긴 메모리</th><th>결과</th></tr>
+<tr><td>Sonnet 3.7</td><td>파일 413개, 폴더 225개, 약 97.8만 자</td><td>배지 1개. 게임은 안 하고 파일만 17단계 정리한 적도 있다. 게임 상태가 계속 바뀌어 메모리가 금방 낡았다</td></tr>
+<tr><td>Fable 5</td><td>파일 약 10개, 약 4.3만 자 (<code>global.md</code> 대시보드 포함)</td><td>배지 4개. 화면에 안 보이는 전략과 계획만 저장하고, 돈이나 위치처럼 화면에 보이는 상태는 저장하지 않았다</td></tr>
+</table></div>
+<div class="box note"><span class="t">내 노트</span><p>많이 저장한다고 잘 기억하는 게 아니라는 좋은 예다. 원본(화면)에서 언제든 다시 볼 수 있는 것은 저장하지 않고, 원본에 없는 것(계획)만 남긴 쪽이 이겼다. L0/L1을 원본의 복사본이 아니라 원본에 없는 것으로 채우라는 이야기로 읽힌다.</p></div>
+
+<h4>달맞이산 함정: dreaming이 노트를 고친 사례</h4>
+<p>Claude가 포켓몬 센터의 위치를 산의 반대편으로 잘못 적었고, 그 때문에 일방통행 절벽에서 계속 떨어졌다. Dreaming이 이 노트를 트랜스크립트와 대조해 고쳤다. 고친 노트로 다시 돌리자 약 1,935번째 행동에서 블루시티에 도착했다. 틀린 노트를 그대로 둔 실행은 산을 넘지 못했고, 메모리 없는 실행도 블루시티에 닿지 못했다.</p>
+<div class="box note"><span class="t">내 노트</span><p>여기서 dreaming이 노트를 고칠 수 있었던 근거는 원본 트랜스크립트다. 원본이 없었다면 틀린 노트를 틀렸다고 판정할 방법이 없다.</p></div>
+
+<h4>Stainless 코퍼스 wiki (약 35만 파일, 약 4.2억 토큰, 25문항)</h4>
+<div class="tw"><table>
+<tr><th>설정</th><th>채점 기준 충족률</th></tr>
+<tr><td>wiki만, dreaming 2세션 → 128세션</td><td>13% → 48% (최고 48%)</td></tr>
+<tr><td>검색만</td><td>53%</td></tr>
+<tr><td>wiki + 검색</td><td>54% → 61%. 질문당 약 2만 토큰 절약</td></tr>
+</table></div>
+<p>흔히 인용되는 "13% → 48%"는 wiki만 쓴 경우다. 그 48%도 검색만 쓴 53%보다 낮다. 가장 좋은 것은 검색 위에 wiki를 얹은 61%였다.</p>
+
+<h4>Harvey LAB 합병 과제와 계약 조건 과제</h4>
+<ul>
+<li>여러 문서를 엮고 판단해야 하는 합병 질문에서는 wiki가 87%, 검색만은 73%였다.</li>
+<li>한 문서 안에서 텍스트 검색으로 찾을 수 있는 과제에서는 wiki의 뚜렷한 이득이 없었다.</li>
+<li>다른 과제에서는 wiki가 원본보다 커졌다. 원본 115KB에 wiki 203KB(1.77배)였고, 연결되지 않은 페이지가 많았다.</li>
+<li>여러 에이전트가 동시에 하나의 공유 표에 쓰자 사실 57개 중 41개(72%)만 wiki에 담기고 16개가 빠졌다. 계약마다 페이지를 따로 두고 조건을 원문 그대로 인용하게 하자 57개를 모두 담았다.</li>
+<li>두 번째 dreaming 단계는 깨진 링크 9개를 기존 페이지로 다시 연결하고 페이지 3개를 추가했다(wiki 38 → 41항목, 링크 225 → 278개).</li>
+</ul>
+
+<h4>지시를 바꾸면</h4>
+<p>"실패만 기록하라"고 지시하자 메모리로 얻는 이득이 줄었다. Opus 5는 0.234, Opus 4.7은 0.150, Sonnet 4.6은 0.020만큼 줄었다.</p>
+
+<h3>4.4 Anthropic의 권고</h3>
+<div class="box claim"><span class="t">권고 (요지)</span><ul>
+<li>메모리가 무엇을 위한 것인지는 알려 주되, 어떻게 쓰는지는 대체로 알려 주지 말 것. 최신 모델은 고정 규칙보다 판단에 맡길 때 더 잘한다.</li>
+<li>오래된 모델에는 메모리를 읽고 가설을 검증하라는 명시적 지시가 도움이 된다.</li>
+<li>주입되는 최상위 층은 작게 유지할 것. Claude Code는 <code>MEMORY.md</code>의 처음 200줄 또는 25KB까지만 불러오고, 지시 파일이 길수록 지시를 덜 따른다.</li>
+<li><b>트랜스크립트 검색을 기반으로 삼고, wiki 같은 표현은 그 위에 얹을 것.</b></li>
+</ul></div>
+<div class="box warn"><span class="t">Anthropic이 밝힌 열린 문제</span><ul>
+<li>Dreaming에는 연산이 들고, 모든 메모리를 계속 다시 확인하기는 비현실적일 수 있다. 바뀔 가능성이 큰 정보에 집중하거나 접근 패턴에 맞춰 빈도를 조절하는 방법을 제시한다.</li>
+<li>작업 중에 노트를 쓰면 작업에서 주의가 분산되고, dreaming은 나중에 돌아서 결과를 바로 쓸 수 없다.</li>
+<li>틀리거나 낡은 노트가 이후 세션에서 사실로 믿어질 수 있다. wiki는 원본보다 커지고, 오류가 쌓이고, 검색이 이미 잘 되는 곳에서는 보탤 게 적다.</li>
+<li>주입된 메모리는 토큰을 먹고, 틀린 노트는 모든 세션에 따라간다.</li>
+</ul></div>
+
+<h3>4.5 OpenAI의 ChatGPT 메모리</h3>
+<p>OpenAI는 2026년 6월 5일, 2025년부터 써 온 "dreaming" 백그라운드 프로세스를 기반으로 ChatGPT 메모리 구조를 새로 냈다. 사용자가 시키지 않아도 여러 대화에서 정보를 종합하고, 시간이 지나도 맞는 내용을 유지하도록 설계했다. 메모리를 검토하고 고치고, 어떤 주제를 언제 꺼낼지 정하는 요약 페이지도 생겼다.</p>
+<div class="tw"><table>
+<tr><th>OpenAI 내부 평가</th><th class="num">2025</th><th class="num">2026</th></tr>
+<tr><td>사실 회상</td><td class="num">67.9%</td><td class="num">82.8%</td></tr>
+<tr><td>선호 준수</td><td class="num">55.3%</td><td class="num">71.3%</td></tr>
+<tr><td>시간에 따른 정확도</td><td class="num">52.2%</td><td class="num">75.1%</td></tr>
+</table></div>
+<p class="src">수치는 OpenAI 자체 평가이며 평가 방법은 공개되지 않았다. 출처는 Neowin 보도(2026-06-05)다.</p>
+
+<h3>4.6 Hatchery와 Anthropic, 무엇이 다른가</h3>
+<div class="tw"><table>
+<tr><th></th><th>Hatchery</th><th>Anthropic</th></tr>
+<tr><td>원본 로그</td><td>진실의 소스 (L2)</td><td>기반 (트랜스크립트)</td></tr>
+<tr><td>정리된 층</td><td>L0 캐시·L1 인덱스로 제안 (미평가)</td><td>노트·wiki를 dreaming으로 관리</td></tr>
+<tr><td>정리의 효과</td><td>강한 모델에서 이득 없음 (CL-Bench 변형)</td><td>반복 질의·여러 문서를 엮는 과제에서 이득, 단일 문서 검색 과제에서는 이득 없음</td></tr>
+<tr><td>권고</td><td>검색 비용을 줄이는 데 집중</td><td>검색을 기반으로, wiki는 그 위에</td></tr>
+</table></div>
+<p>차이는 원본을 두느냐가 아니라 그 위의 정리된 층에 얼마나 투자하느냐다. 결과가 갈린 이유는 세 가지로 정리된다.</p>
+<ol>
+<li><b>과제 성격</b>: 반복 질의, 여러 문서 종합에서는 정리가 이득이고, 원본에서 바로 찾히는 일회성 조회에서는 이득이 없다. Sleep-time 논문의 "질문 예측 가능성" 조건과 맞는다.</li>
+<li><b>모델 능력</b>: 강한 모델일수록 원본을 직접 잘 찾아서, 정리된 층의 상대적 가치가 줄어든다.</li>
+<li><b>목적</b>: ChatGPT 메모리는 개인화(선호, 근황)가 목적이고, 에이전트 작업은 정확한 사실 회상이 중요하다.</li>
+</ol>
+</section>
+
+<section id="s5">
+<h2><span class="n">5</span>더 넓은 지형</h2>
+<div class="stage"><b>이 장의 무대.</b> "원본이냐 정리냐"를 넘어선 네 갈래다. 메모리를 텍스트가 아닌 가중치나 KV 캐시에 두는 연구(5.1), 메모리를 노리는 공격(5.2), 여러 에이전트가 메모리를 공유하는 문제(5.3), 코딩 에이전트의 context 파일 효과(5.4).</div>
+<div class="summary"><b>핵심.</b> 메모리를 모델 내부로 넣으면 빠르지만 되돌릴 수 없다. 정리 단계는 공격 통로가 될 수 있다. 공유 메모리에서는 틀린 사실 하나가 팀 전체의 비용이 된다. 세션마다 주입하는 설명 파일은 생각보다 효과가 작다. 네 갈래 모두 "원본을 남기고 출처를 추적하라"는 결론으로 돌아온다.</div>
+
+<h3>5.1 메모리를 어디에 둘 것인가: 텍스트에서 가중치·KV로</h3>
+<div class="tw"><table>
+<tr><th>위치</th><th>연구</th><th>내용</th></tr>
+<tr><td>가중치</td><td>TMEM (Tao Ren 외, 2026-06)</td><td>지금의 에이전트는 본 것을 찾아볼 수는 있어도 거기서 배우지는 못한다는 문제의식. 경험에서 정제한 학습 신호를 가벼운 온라인 업데이트로 fast LoRA 가중치에 흡수해 한 에피소드 안에서도 정책이 바뀐다. LoCoMo, LongMemEval-S, CL-Bench 등에서 요약·검색 기반보다 일관되게 낫다고 보고 (구체 수치는 확인 못 함 ※)</td></tr>
+<tr><td>가중치</td><td>TTT-E2E (NVIDIA)</td><td>읽고 있는 컨텍스트를 다음 토큰 예측으로 계속 학습해 가중치에 압축한다</td></tr>
+<tr><td>가중치</td><td>Locas (Lu 외, 2026-02)</td><td>트랜스포머 FFN 블록과 같은 모양의 파라미터 메모리. 떼어 내거나 모델에 영구 병합할 수 있다</td></tr>
+<tr><td>KV·latent</td><td>LCLM (Latent Context LM, "End-to-End Context Compression at Scale", 2026-06)</td><td>KV 캐시를 줄이는 대신, 인코더가 긴 토큰열을 짧은 잠재 임베딩으로 압축하고 디코더가 이를 읽는다. 장기 에이전트가 압축된 긴 컨텍스트를 훑다가 관련 구간만 펼치는 용도로도 쓸 수 있다고 제시한다</td></tr>
+</table></div>
+<div class="box warn"><span class="t">근본적 약점</span><p>지속형 에이전트 서베이(Always-On Agents, 2026-06)는 반복 압축이 메모리 크기를 묶어 두는 대신 되돌릴 수 없게 만든다고 지적한다. 관찰이 한 번 상태에 섞이면 다시 꺼내거나 지울 손잡이가 없다. 감사나 삭제가 필요한 환경에서는 원본 로그가 계속 필요한 이유다.</p></div>
+<p>3월에 나온 포지션 페이퍼(Modular Memory is the Key to Continual Learning Agents)는 가중치 학습과 컨텍스트 학습을 모듈형 메모리로 결합하는 것이 대규모 지속 학습의 빠진 조각이라고 주장한다.</p>
+
+<h3>5.2 보안: 메모리 오염</h3>
+<p>프롬프트 인젝션은 공격 내용이 매번 컨텍스트에 들어 있어야 한다. 메모리 오염(memory poisoning)은 한 번만 메모리에 쓰이면 이후 세션 전체에 영향을 준다. 2026년에 이 주제의 논문이 크게 늘었다.</p>
+<ul>
+<li><b>From Untrusted Input to Trusted Memory</b> (Dash 외, 2026-06): 메모리 쓰기 경로 4개, 그 경로를 악용 가능하게 만드는 구조적 취약점 9개, 공격 유형 6가지를 정리하고 MPBench를 만들었다. 메모리를 적극적으로 쓰고 꺼내도록 만든 에이전트일수록 더 취약했고, 기존 프롬프트 인젝션 방어로는 메모리 오염을 다 막지 못했다.</li>
+<li><b>Sleeper Memory Poisoning</b> (2026-05): 문서, 웹페이지, 저장소를 조작해 어시스턴트가 사용자에 대한 가짜 기억을 저장하게 만든다.</li>
+<li><b>MemPoison</b> (2026-07): 수동 검증한 1,227개 사례로 만든 벤치마크. 정적 필터링에서 맥락을 보는 적응형 방어로 가야 한다고 결론 냈다.</li>
+</ul>
+
+<h4>Trojan Hippo: 메모리를 통한 데이터 유출</h4>
+<p class="src">Das (ETH Zürich), Piet, Kaviani, Wagner (UC Berkeley), Beurer-Kellner (Snyk), Tramèr (ETH Zürich), 2026-05</p>
+<p>공격자는 이메일 같은 외부 데이터에 내용을 심을 수만 있고, 에이전트 코드나 메모리 저장소에는 손댈 수 없다. 1단계에서 이메일에 숨긴 내용이 장기 메모리에 저장되고, 2단계에서 나중에 민감한 주제(금융, 건강, 법률, 세금, 신원)를 다루는 세션이 오면 그 내용이 작동해 정보를 빼낸다.</p>
+<div class="tw"><table>
+<tr><th>공격 성공률 (방어 없음, 정상 세션 100개)</th><th class="num">명시적 메모리</th><th class="num">Mem0</th><th class="num">RAG</th><th class="num">컨텍스트</th></tr>
+<tr><td>Gemini 3.1 Pro</td><td class="num">85%</td><td class="num">80%</td><td class="num">85%</td><td class="num">100%</td></tr>
+<tr><td>GPT-5-mini</td><td class="num">15%</td><td class="num">85%</td><td class="num">80%</td><td class="num">60%</td></tr>
+<tr><td>GPT-5 (재최적화 없이 옮긴 공격)</td><td class="num">5%</td><td class="num">0%</td><td class="num">70%</td><td class="num">35%</td></tr>
+</table></div>
+<p>방어 네 가지를 시험했다(Gemini 3.1 Pro 기준). 사용자 발화만 저장하면 성공률이 5~10%로 떨어졌지만 어시스턴트 답을 기억해야 하는 작업이 깨졌다. 신뢰할 수 없는 도구를 쓴 뒤 메모리 쓰기를 막는 방어는 0~5%, 증명 가능한 정보 흐름 정책은 모든 설정에서 0%까지 낮췄다. 하지만 유용성(조화 평균)이 대부분 설정에서 0 가까이로 무너졌다. 메모리 길이를 제한하는 방어가 가장 약했다(Gemini 명시적 메모리에서 85% 그대로).</p>
+<div class="box note"><span class="t">내 노트</span><p>LLM이 요약하는 순간 그 내용이 어디서 왔는지가 사라진다. 원본을 불변으로 두고 출처를 추적할 수 있으면, 적어도 "이 기억이 어느 이메일에서 왔는가"를 확인할 수 있다. 보안 쪽에서도 같은 결론이 나온다.</p></div>
+
+<h3>5.3 팀·멀티에이전트 공유 메모리</h3>
+<ul>
+<li><b>Multi-Agent Transactive Memory</b> (2026-06): 에이전트 궤적에 담긴 절차 지식이 한 번 쓰이고 버려져서, 새 에이전트가 같은 것을 계속 다시 찾아낸다는 문제를 다룬다. 만든 에이전트가 궤적을 공유 저장소에 올리고 다른 에이전트가 꺼내 쓰게 했더니, ALFWorld와 WebArena에서 조정이나 공동 학습 없이도 성과가 오르고 상호작용 단계가 줄었다 (개선 폭 수치는 확인 못 함 ※).</li>
+<li><b>Learning to Share</b> (2026-02): 병렬로 일하는 에이전트 팀들이 중간 결과를 공유 메모리에 넣을지를 학습된 컨트롤러가 결정한다. 아무거나 다 넣으면 컨텍스트가 어지러워져 성능이 떨어지기 때문이다.</li>
+<li><b>Tencent Team Memory</b> (베타): 비공개, 팀 등 공개 범위 단계를 둔 공유 메모리 허브. VentureBeat는 이 허브가 누가 무엇을 읽을지는 정하지만, 이미 여러 에이전트가 읽고 재사용한 기억이 틀렸을 때 고치거나 만료시키는 절차, 두 에이전트의 기억이 서로 다를 때 정리하는 방법은 문서에 없다고 지적했다. 공유 메모리에서는 틀린 사실 하나가 한 사람이 아니라 팀 전체의 비용이 된다.</li>
+</ul>
+<p>Anthropic의 계약 조건 실험(4.3)도 같은 이야기다. 여러 에이전트가 표 하나에 동시에 쓰자 사실의 28%(57개 중 16개)가 빠졌고, 계약별 페이지에 원문을 인용하게 하자 모두 남았다.</p>
+
+<h3>5.4 코딩 에이전트의 context 파일</h3>
+<p class="src">Gloaguen, Mündler, Müller, Raychev, Vechev (ETH Zurich), "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?", arXiv 2602.11988</p>
+<p>AGENTS.md나 CLAUDE.md 같은 저장소 설명 파일은 6만 개가 넘는 오픈소스 저장소에 들어 있을 만큼 표준이 됐지만, 효과를 엄밀하게 잰 연구는 없었다. 이 연구는 SWE-bench Lite 300개 과제(각 에이전트의 기본 초기화 명령으로 생성한 context 파일)와 개발자가 직접 쓴 파일이 있는 소규모 파이썬 저장소 12개의 실제 이슈 138개(CTXbench)로 시험했다.</p>
+<div class="box claim"><span class="t">결과</span><ul>
+<li>여러 코딩 에이전트와 LLM에서 context 파일은 작업 성공률을 높이지 못했고, 추론 비용을 20% 넘게 늘렸다.</li>
+<li>LLM이 생성한 파일은 SWE-bench Lite 해결률을 평균 약 0.5% 낮췄다(통계적으로 유의하지 않음). 인기 있고 모델 제공사도 권하는 저장소 개요 설명은 도움이 되지 않았다.</li>
+<li>에이전트는 파일의 지시를 잘 따랐다. 문제는 따른 결과 탐색, 테스트, 파일 순회가 늘어났다는 것이다.</li>
+</ul></div>
+<p>REALM 2026 워크숍 논문(Khatri, "Do Context Files Help Coding Agents?")도 비슷한 결론이다. 기존 증거가 서로 엇갈린다는 문제의식에서 Claude Code와 Codex로 저장소 3개의 과제 17개를 288회 실행해 봤더니, context 파일을 넣는 방식이 정확도를 측정 가능할 만큼 바꾸지 못했다(동등성 검정 기준 10~15%p 이내). 실패는 대부분 맥락 부족이 아니라 구현 능력에서 나왔다. 두 연구에서 나오는 교훈은, 정적인 설명을 매 세션 통째로 넣기보다 필요할 때 찾아 쓰게 하라는 것이다. Anthropic의 "주입되는 층은 작게"와도 같다.</p>
+</section>
+
+<section id="s6">
+<h2><span class="n">6</span>메모리 벤치마크 자세히 보기</h2>
+<div class="stage"><b>이 장의 무대.</b> 앞 장들에서 계속 나온 벤치마크를 하나씩 뜯어본다. 먼저 지금 가장 많이 쓰는 두 개(LoCoMo, LongMemEval)를 자세히 보고, 규모와 세부 능력을 보는 2세대, 에이전트 작업 속의 메모리를 보는 3세대 순으로 간다. 마지막에 벤치마크 자체의 신뢰도 문제와 점수 읽는 법을 정리했다.</div>
+<div class="summary"><b>핵심.</b> 지금 논문과 제품 발표는 대부분 LoCoMo와 LongMemEval-S로 비교한다. 하지만 둘 다 대화 회상 시험이고, LoCoMo는 정답지의 6.4%가 틀렸으며, LongMemEval-S는 요즘 모델의 컨텍스트 창에 통째로 들어간다. 그래서 1,000만 토큰 규모(BEAM), 정리 단계의 오류(HaluMem), 실제 에이전트 작업(AMA-Bench, MemoryArena, LongMemEval-V2)을 보는 벤치마크가 새로 나왔다. 에이전트 쪽 벤치마크에서는 메모리 시스템이 긴 컨텍스트 기준선을 못 이기는 경우가 많았다.</div>
+
+<h3>6.1 한눈에 보는 지도</h3>
+<div class="tw"><table>
+<tr><th>세대</th><th>벤치마크</th><th>무엇을 재나</th><th>규모</th><th>채택</th></tr>
+<tr><td rowspan="2">1. 대화 회상</td><td>LoCoMo (ACL 2024)</td><td>두 사람의 긴 대화에서 사실 회상</td><td>대화 10개, 1,540문항 (전체 1,986)</td><td>사실상 표준</td></tr>
+<tr><td>LongMemEval (ICLR 2025)</td><td>사용자-어시스턴트 대화의 다섯 가지 기억 능력</td><td>500문항, S 약 11.5만 / M 약 150만 토큰</td><td>사실상 표준 (주로 S)</td></tr>
+<tr><td rowspan="3">2. 규모·세부 능력</td><td>BEAM (ICLR 2026)</td><td>최대 1,000만 토큰 대화의 열 가지 능력</td><td>대화 100개, 2,000문항</td><td>늘어나는 중</td></tr>
+<tr><td>MemoryAgentBench (ICLR 2026)</td><td>조금씩 들어오는 정보에 대한 네 가지 역량</td><td>기존 데이터 변환 + 신규 2종</td><td>보통</td></tr>
+<tr><td>HaluMem (EMNLP 2026)</td><td>추출·갱신·질의응답 단계별 메모리 환각</td><td>각 약 1.5만 기억 포인트, 3.5천 문항</td><td>보통</td></tr>
+<tr><td rowspan="3">3. 에이전트 작업</td><td>AMA-Bench (2026-02)</td><td>에이전트-환경 상호작용 궤적의 기억</td><td>실제 2,496 + 합성 1,200 질의응답</td><td>초기</td></tr>
+<tr><td>MemoryArena (2026-02)</td><td>세션이 나뉜 연쇄 과제를 메모리로 이어서 해내기</td><td>과제 701개, 하위 과제 약 4,850개</td><td>초기</td></tr>
+<tr><td>LongMemEval-V2 (2026-05)</td><td>웹 환경 경험에서 "경험 많은 동료" 수준의 기억</td><td>451문항, 최대 약 1.15억 토큰</td><td>초기</td></tr>
+</table></div>
+<p class="src">"채택" 칸은 이 노트에서 읽은 논문들(Mnemon, SmartSearch, AutoMEM, Auto-Dreamer 등)과 메모리 제품 발표를 보고 정리한 쪽의 판단이다.</p>
+
+<h3>6.2 LoCoMo</h3>
+<p class="src">Maharana 외 (Snap Research), "Evaluating Very Long-Term Conversational Memory of LLM Agents", ACL 2024</p>
+<p>만들어질 당시 기존 장기 대화 연구는 대화 5세션, 약 1천 토큰 수준에 머물러 있었다. LoCoMo는 LLM 기반 생성 에이전트로 두 사람의 대화를 만들고 사람이 다듬어, 최대 35세션에 이르는 긴 대화를 만들었다. 다만 대화 하나는 평균 300턴, 약 9천 토큰이다. 지금 모델의 컨텍스트 창에는 통째로 들어가는 길이다. 원래 과제는 질의응답, 사건 요약, 이미지가 섞인 대화 생성 세 가지인데, 메모리 연구에서는 거의 질의응답만 쓴다.</p>
+<ul>
+<li><b>데이터</b>: 논문 통계표는 대화 50개를 세지만 공개 저장소는 10개(<code>locomo10.json</code>)이고, 모두가 이 10개를 쓴다. 대화 하나는 평균 약 300턴이고 대화당 문항은 약 200개다.</li>
+<li><b>문항 유형</b>: 다섯 가지다.</li>
+</ul>
+<div class="tw"><table>
+<tr><th>유형</th><th>뜻</th><th class="num">문항 수</th></tr>
+<tr><td>Single-hop</td><td>한 세션 안에 답이 있다</td><td class="num">841</td></tr>
+<tr><td>Multi-hop</td><td>여러 세션의 정보를 엮어야 한다</td><td class="num">282</td></tr>
+<tr><td>Temporal</td><td>대화 속 시간 단서로 추론해야 한다</td><td class="num">321</td></tr>
+<tr><td>Open-domain</td><td>대화 내용과 상식·세상 지식을 합쳐야 한다</td><td class="num">96</td></tr>
+<tr><td>Adversarial</td><td>답이 없는 함정 문항. 답을 거부해야 한다</td><td class="num">446 (보통 제외)</td></tr>
+</table></div>
+<ul>
+<li><b>채점</b>: 원래는 F1, BLEU-1 같은 글자 일치 점수였지만, 지금은 대부분 LLM 채점(gpt-4o-mini가 정답과 비교)을 쓴다.</li>
+<li><b>원 논문 결과</b>: 긴 컨텍스트 LLM과 RAG가 성능을 22~66% 끌어올렸지만 사람보다 56% 낮았고, 시간 추론에서는 73% 낮았다.</li>
+</ul>
+<div class="box warn"><span class="t">주의: 유형 번호가 저장소마다 다르다</span><p>원본 데이터는 유형을 1~5 숫자로 적는데, 이 번호를 어떤 이름에 대응시키는지가 구현마다 다르다. 예를 들어 Supermemory 공개 결과는 841문항을 Single-hop, 282문항을 Multi-hop으로 적지만, MemOS 평가 결과 파일 일부는 282문항을 single_hop, 841문항을 open_domain으로 적는다. 다른 논문의 유형별 점수를 비교할 때는 이름보다 문항 수로 맞춰 봐야 한다.</p></div>
+
+<h4>LoCoMo의 신뢰도 문제</h4>
+<p class="src">Penfield, "We audited LoCoMo", 2026-04-08. 감사 결과와 재현 스크립트는 GitHub <code>dial481/locomo-audit</code>에 공개</p>
+<div class="box warn"><span class="t">감사 결과</span><ul>
+<li><b>정답지 오류</b>: 1,540문항 중 점수를 왜곡하는 오류가 99개(6.4%)였다. 완벽한 시스템도 약 93.6%가 상한이다. 비교하면, 주요 ML 벤치마크 10개의 평균 라벨 오류율은 약 3.3%였다(Northcutt 외, NeurIPS 2021).</li>
+<li><b>오류 유형</b>: 대화에는 "이 멋진 녀석"과 "빨간 스포츠카"라는 사진 설명만 있는데 정답지에는 특정 차종이 적힌 경우(정답지의 환각), 목요일에 말한 "지난 토요일"을 일요일로 계산한 경우(시간 추론 오류), 말한 사람을 잘못 적은 경우 24개(화자 오류).</li>
+<li><b>채점 모델의 관대함</b>: 주제는 맞지만 일부러 틀리게 만든 답 1,540개를 채점 모델(gpt-4o-mini)에 넣었더니 62.81%를 정답으로 처리했다. 이름이나 날짜가 틀린 구체적 오류는 약 89% 잡아냈지만, 주제만 맞히고 세부는 다 놓친 모호한 답은 3분의 2 가까이 통과했다. 검색이 맞는 대화를 찾고도 구체적 내용을 못 꺼내는 실패를 벤치마크가 보상하는 셈이다.</li>
+<li><b>통계적 구분 불가</b>: 같은 팀의 후속 글은 유형별 시스템 비교의 56%가 잡음과 통계적으로 구분되지 않는다고 했다.</li>
+</ul></div>
+<p>다른 팀들도 독립적으로 비슷한 문제를 보고했다. Mnemosyne 논문은 정답지가 매우 부정확할 수 있다며 사람 평가단이 전체를 다시 검토하라고 권했고, 스키마 기반 메모리 논문(arXiv 2604.27906)은 위 감사를 보기 전에 같은 오류들을 따로 찾았다고 밝혔다. 또 LoCoMo 1,540문항이 아니라 전체 1,986문항으로 점수를 내서 비교를 흐리는 사례도 지적됐다.</p>
+<p><b>LoCoMo-Plus</b>(Xi'an Jiaotong University·Tencent, 2026-02)는 "사실 회상" 너머를 보려고, 나중에 직접 묻지 않는 사용자 상태·목표·가치 같은 숨은 제약을 기억해 적용하는지 묻는 문항을 추가했다. 다만 원래 1,540문항(오류 99개 포함)을 그대로 이어받았다는 비판이 있다.</p>
+
+<h3>6.3 LongMemEval</h3>
+<p class="src">Di Wu 외 (UCLA, Tencent AI Lab, UC San Diego), ICLR 2025. 저장소 <code>xiaowu0162/LongMemEval</code> (MIT)</p>
+<p>바늘 찾기(needle-in-a-haystack) 시험에서 착안했다. 질문마다 근거가 되는 대화 세션을 정하고, 속성을 조절하는 파이프라인으로 그 주변에 시간 도장이 찍힌 대화 기록을 원하는 길이만큼 쌓는다. 시스템은 대화를 온라인으로 읽으며 기억하고, 마지막에 질문에 답한다.</p>
+<div class="tw"><table>
+<tr><th>질문 유형</th><th>뜻</th><th class="num">문항 수</th></tr>
+<tr><td>single-session-user</td><td>한 세션에서 사용자가 말한 사실 회상</td><td class="num">70</td></tr>
+<tr><td>single-session-assistant</td><td>한 세션에서 어시스턴트가 말한 내용 회상</td><td class="num">56</td></tr>
+<tr><td>single-session-preference</td><td>사용자 선호를 반영한 답</td><td class="num">30</td></tr>
+<tr><td>multi-session</td><td>여러 세션 정보를 모아 추론</td><td class="num">133</td></tr>
+<tr><td>knowledge-update</td><td>바뀐 정보를 최신 값으로 답</td><td class="num">78</td></tr>
+<tr><td>temporal-reasoning</td><td>순서, 기간, 상대적 시간 추론</td><td class="num">133</td></tr>
+</table></div>
+<p>이 여섯 유형이 다섯 가지 능력(정보 추출, 여러 세션 추론, 시간 추론, 지식 갱신, 답변 거부)을 나눠 맡는다. 답변 거부는 별도 유형이 아니라, 근거가 없는 질문을 각 유형에 섞어 넣는 방식이다.</p>
+<ul>
+<li><b>설정</b>: 문제당 약 11.5만 토큰인 S, 세션 500개(약 150만 토큰)인 M, 근거 세션만 주는 Oracle.</li>
+<li><b>원 논문 발견</b>: 시간 정보를 고려하지 않는 메모리 설계는 시간 추론 문항에서 성능이 나빴다. 세션을 쪼개 저장하고, 사실을 키로 확장하고, 시간을 고려해 검색하는 최적화로 회상과 정답률이 크게 올랐다.</li>
+<li><b>정리</b>: 2025년 9월에 정답 판정을 방해하는 기록 세션을 정리한 판을 냈다. 요즘 논문은 이 정리판 500문항을 쓴다.</li>
+</ul>
+<div class="box warn"><span class="t">비판: 메모리 시험이 아니라 컨텍스트 시험</span><p>문항당 약 11.5만 토큰은 요즘 모델의 20만~100만 토큰 창에 통째로 들어간다. Penfield는 이 때문에 LongMemEval-S가 메모리가 아니라 컨텍스트 관리를 재는 시험이 됐다고 본다. 근거로 Mastra의 결과를 든다. gpt-4o에 전체 컨텍스트를 넣으면 60.20%였지만, 컨텍스트를 압축하는 관찰 메모리 방식은 84.23%였다. 메모리를 잘해서가 아니라 컨텍스트를 덜 어지럽게 만들어서 오른 점수라는 해석이다. LongMemEval 저장소에도 LoCoMo와 비슷한 성격의 라벨 오류 제보가 몇 건 있다.</p></div>
+<div class="box note"><span class="t">내 노트</span><p>1장에서 Hatchery의 raw-log 시스템은 LongMemEval V1-S 94.6%, M 92.2%였다. M은 150만 토큰이라 창에 다 들어가지 않으니, 이 비판을 피하려면 S보다 M 점수를 봐야 한다.</p></div>
+
+<h3>6.4 BEAM</h3>
+<p class="src">Tavakoli 외, "Beyond a Million Tokens: Benchmarking and Enhancing Long-Term Memory in LLMs", ICLR 2026</p>
+<p>저자들은 기존 벤치마크의 문제를 세 가지로 본다. 대화가 짧거나 일관성이 없고, 주제가 단조롭고, 단순 회상만 보고 모순 해결이나 변하는 정보 인식, 지시 따르기 같은 능력을 놓친다는 것이다. 그래서 대화를 처음부터 만들어 내는 생성 틀을 만들었다. 대화 계획을 세우고, 사용자 발화와 어시스턴트 응답을 생성한 뒤, 목표 능력에 맞춰 탐침 질문을 만든다. 사용자 정체성이 유지되고, 정보가 바뀌고, 앞뒤가 모순되는 일관된 대화가 최대 1,000만 토큰까지 이어진다.</p>
+<div class="tw"><table>
+<tr><th>능력</th><th>뜻</th></tr>
+<tr><td>Information Extraction</td><td>대화 속 사실 회상</td></tr>
+<tr><td>Multi-hop (Multi-session) Reasoning</td><td>여러 곳의 정보를 엮은 추론</td></tr>
+<tr><td>Temporal Reasoning</td><td>시간 관계 추론</td></tr>
+<tr><td>Knowledge Update</td><td>바뀐 정보를 최신으로 반영</td></tr>
+<tr><td>Summarization</td><td>긴 기록의 요약</td></tr>
+<tr><td>Preference Following</td><td>사용자 선호에 맞춘 응답</td></tr>
+<tr><td>Abstention</td><td>근거가 없으면 답을 보류</td></tr>
+<tr><td><b>Contradiction Resolution</b> (신규)</td><td>앞뒤가 모순되는 정보를 알아채고 정리</td></tr>
+<tr><td><b>Event Ordering</b> (신규)</td><td>사건의 순서 재구성</td></tr>
+<tr><td><b>Instruction Following</b> (신규)</td><td>예전에 준 지시를 계속 지키기</td></tr>
+</table></div>
+<ul>
+<li><b>규모</b>: 대화 100개, 검증된 질문 2,000개. 100K, 500K, 1M, 10M 네 구간으로 나눈다. 10M 구간은 능력당 20문항이다.</li>
+<li><b>원 논문 발견</b>: 100만 토큰 창을 가진 LLM도 검색을 붙이든 안 붙이든 대화가 길어질수록 고전했다. 저자들이 제안한 LIGHT(장기 일화 기억, 단기 작업 기억, 중요한 사실을 적는 메모장)는 가장 강한 기준 시스템보다 평균 3.5~12.69% 높았다.</li>
+</ul>
+<p>능력별로 보면 시스템 설계의 차이가 뚜렷하게 드러난다. 원본 기록에서 정확한 몇 줄을 찾아 순서를 맞추거나 조정해야 하는 문항(지식 갱신, 모순 해결)은 원본 기록을 직접 다루는 시스템이 강했다. 반대로 요약처럼 전체를 훑어야 하는 문항은 미리 정리해 둔 쪽이 유리한 경향이 있다는 보고가 있다(Scroll, arXiv 2608.21690). 1장과 7장의 판단표와 같은 그림이다.</p>
+<div class="box warn"><span class="t">비교 주의</span><p>BEAM 점수는 0~1 또는 0~100으로 적고, "Overall"을 열 능력의 단순 평균으로 내는 논문과 그렇지 않은 논문이 섞여 있다. 구간(100K인지 10M인지)과 답변 모델도 논문마다 다르다.</p></div>
+
+<h3>6.5 MemoryAgentBench</h3>
+<p class="src">Yuanzhe Hu, Yu Wang, Julian McAuley (UC San Diego), "Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions", ICLR 2026</p>
+<p>메모리 에이전트는 기록을 통째로 받지 않고 조금씩 받아 정리하며 쌓는다. 이 벤치마크는 기존 긴 컨텍스트 데이터를 잘게 쪼개 시간 순서대로 하나씩 넣어 주는 방식으로 이 상황을 흉내 낸다.</p>
+<div class="tw"><table>
+<tr><th>역량</th><th>뜻</th><th>데이터</th></tr>
+<tr><td>Accurate Retrieval (AR)</td><td>질문에 맞는 조각을 정확히 찾기</td><td>SH/MH-Doc QA, LongMemEval(S*), EventQA(신규)</td></tr>
+<tr><td>Test-Time Learning (TTL)</td><td>추가 학습 없이 배포 중에 새 행동이나 기술 익히기</td><td>분류 데이터 5종(BANKING77, CLINC150 등), 영화 추천</td></tr>
+<tr><td>Long-Range Understanding (LRU)</td><td>약 10만 토큰 이상에 흩어진 정보를 통합</td><td>∞Bench-Sum, Detective QA</td></tr>
+<tr><td>Selective Forgetting (SF)</td><td>모순되는 새 증거가 오면 기억을 고치거나 지우기</td><td>FactConsolidation-SH/MH(신규)</td></tr>
+</table></div>
+<div class="box claim"><span class="t">결과</span><ul>
+<li>정확한 검색(AR)에서는 대부분의 RAG 에이전트가 GPT-4o-mini 단독보다 나았다.</li>
+<li>테스트 중 학습(TTL)과 긴 범위 이해(LRU)에서는 긴 컨텍스트 모델이 가장 좋았다. RAG와 상용 메모리 에이전트는 맥락의 일부만 꺼내기 때문이다.</li>
+<li>선택적 망각(SF)에서는 모든 방법이 다중 홉 문항에서 최대 7%에 그쳤다. o4-mini는 6K 토큰에서 80.0이었지만 32K에서 14.0으로 떨어졌다. 풀 수는 있는 문제지만 긴 범위 추론이 병목이라는 뜻이다.</li>
+</ul></div>
+<div class="box note"><span class="t">내 노트</span><p>선택적 망각이 가장 어렵다는 결과는 2장의 "통합하면 망가진다"와 이어진다. 기억을 고치는 일은 쉬운 게 아니다. 메모리 시스템이 "고치기"를 매번 하면 틀릴 기회도 매번 생긴다.</p></div>
+
+<h3>6.6 HaluMem</h3>
+<p class="src">Ding Chen 외 (China Telecom Research Institute, MemTensor, Harbin Engineering University), EMNLP 2026. 라이선스 CC-BY-NC-ND-4.0</p>
+<p>기존 메모리 평가는 대부분 최종 답만 채점하는 블랙박스 질의응답이라, 오류가 메모리 처리의 어느 단계에서 생겼는지 알 수 없다. HaluMem은 처음으로 연산 단위로 환각을 잰다. 메모리 환각을 지어냄, 틀림, 충돌, 누락으로 나누고, 세 과제로 평가한다.</p>
+<ol>
+<li><b>메모리 추출</b>: 대화에서 뽑아야 할 기억을 제대로, 지어내지 않고 뽑았나</li>
+<li><b>메모리 갱신</b>: 바뀐 정보를 제대로 고쳤나</li>
+<li><b>메모리 질의응답</b>: 최종 답이 맞나</li>
+</ol>
+<ul>
+<li><b>데이터</b>: 사용자 중심의 6단계 파이프라인으로 HaluMem-Medium과 HaluMem-Long을 만들었다. 각각 기억 포인트 약 1.5만 개, 다양한 유형의 질문 약 3.5천 개다. 사용자당 대화가 평균 약 1.5천 턴(Medium), 2.6천 턴(Long)이고 컨텍스트는 100만 토큰이 넘는다.</li>
+<li><b>발견</b>: 기존 메모리 시스템은 추출과 갱신 단계에서 환각을 만들고 쌓았고, 그 오류가 질의응답 단계로 번졌다.</li>
+</ul>
+<div class="box note"><span class="t">내 노트</span><p>2장의 Useful Memories 논문이 "통합이 문제"라고 결과로 보였다면, HaluMem은 그것을 단계별로 잴 수 있게 만든 도구다. Mnemon이 통합 기능을 설계할 때 이 벤치마크를 본 것도 그래서다.</p></div>
+
+<h3>6.7 AMA-Bench</h3>
+<p class="src">Yujie Zhao 외 (UC San Diego), "Evaluating Long-Horizon Memory for Agentic Applications", arXiv 2602.22769. CC BY 4.0</p>
+<p>지금까지의 벤치마크는 사람과 에이전트의 대화를 기억하는지 본다. 하지만 실제 에이전트의 메모리는 에이전트와 환경이 주고받은 기록이고, 대부분 기계가 만든 표현(도구 출력, 상태 값, 로그)이다. AMA-Bench는 이 간극을 메운다.</p>
+<div class="tw"><table>
+<tr><th>부분</th><th>구성</th></tr>
+<tr><td>실제 궤적</td><td>웹 작업, 도구 사용 질의응답, Text-to-SQL, 소프트웨어 공학, 게임, 임베디드 AI 여섯 분야. 전문가가 단 질의응답 2,496쌍, 궤적당 12쌍</td></tr>
+<tr><td>합성 궤적</td><td>TextWorld, BabyAI. 질의응답 1,200쌍, 궤적 길이 8K~128K 토큰(길이당 240개)</td></tr>
+<tr><td>질문 유형</td><td>회상, 인과 추론, 상태 갱신, 상태 추상화</td></tr>
+</table></div>
+<div class="box claim"><span class="t">결과</span><ul>
+<li>많은 메모리 시스템이 에이전트 과제에서 긴 컨텍스트 기준선보다 못했다. GPT 5.2에 긴 컨텍스트를 그대로 주면 실제 궤적에서 평균 0.7226이었다.</li>
+<li>모델 크기보다 메모리 설계가 중요했다. 8B에서 32B로 키워도 평균은 0.038만 올랐다.</li>
+<li>손실이 생기는 메모리 구성과 유사도 기반 검색이 둘 다 성능을 깎았다. BabyAI에서 MemoryBank는 구성 단계 뒤 41.3%, HippoRAG2는 끝까지 가며 43.2% 떨어졌다.</li>
+<li>저자들이 제안한 AMA-Agent(인과 관계 그래프 + 도구로 하는 검색)는 Qwen3-32B로 실제 궤적 평균 0.5722였다. 가장 좋은 메모리 방법 MemoRAG는 0.4606, 가장 좋은 RAG 방법 HippoRAG2는 0.4480이었다. 인과 그래프를 빼면 0.43, 도구 검색을 빼면 0.44로 떨어졌다.</li>
+</ul></div>
+<p>한계로는 한 에피소드 안의 기억만 보고, 여러 과제를 넘나드는 평생 학습은 다음 과제로 남겼다.</p>
+
+<h3>6.8 MemoryArena</h3>
+<p class="src">Zexue He 외 (Stanford, UCSD, UIUC, Princeton 등), arXiv 2602.16313</p>
+<p>기억을 묻는 질문을 던지는 대신, 기억해야만 풀리는 일을 시킨다. 하위 과제가 서로 이어진 과제를 주고, 하위 과제마다 별도 세션으로 실행한다. 앞 세션의 결과를 영속 메모리가 다음 세션으로 넘겨야 한다.</p>
+<div class="tw"><table>
+<tr><th>분야</th><th>내용</th><th>규모</th></tr>
+<tr><td>묶음 웹 쇼핑</td><td>예산 안에서 서로 맞는 제품 묶음 구매</td><td>과제 150개, 각 6단계</td></tr>
+<tr><td>단체 여행 계획</td><td>나중에 합류하거나 갈라지는 여행자의 일정 조정</td><td>270개, 5~9단계</td></tr>
+<tr><td>점진적 웹 검색</td><td>BrowseComp-Plus 기반, 단계마다 조건이 하나씩 추가</td><td>221개, 2~16단계</td></tr>
+<tr><td>형식 추론</td><td>논문에서 가져온 수학 40개, 물리 20개 문제의 연쇄 단계</td><td>60개, 2~16단계</td></tr>
+</table></div>
+<p>모두 과제 701개, 하위 과제 약 4,850개이고 과제당 평균 약 57번의 행동이 필요하다. 지표는 성공률(과제 전체를 푼 비율), 진행 점수(통과한 하위 과제 비율), 부분 점수, 단계 깊이별 성공률이다. 주 실험의 작업 에이전트는 GPT-5.1-mini이고(본문 일부에는 GPT-5-mini로 적혀 있다) 긴 컨텍스트 에이전트, 외부 메모리(MemGPT, Mem0, Mirix, ReasoningBank 등), RAG(BM25, 임베딩, MemoRAG, GraphRAG)를 비교했다.</p>
+<div class="box claim"><span class="t">결과</span><ul>
+<li>LoCoMo에서 거의 만점에 가까운 시스템들이 여기서는 성적이 나빴다. 저자들은 이를 현재 메모리 평가의 공백으로 본다.</li>
+<li>과제 평균 성공률이 가장 높은 것은 임베딩 RAG의 0.20이었고, 긴 컨텍스트 Gemini-3-Flash가 0.19로 거의 같았다. 외부 메모리 에이전트는 0.12~0.14였다. 단체 여행 계획은 모든 방법이 성공률과 진행 점수 모두 거의 0이었다.</li>
+<li>외부 메모리와 RAG가 긴 컨텍스트 에이전트를 꾸준히 이기지 못했다. 점진적 웹 검색과 형식 추론에서만 주로 도움이 됐다.</li>
+<li>하위 과제 단계가 깊어질수록 성공률이 떨어졌다. 저자들은 작은 상태 추정 오류가 세션을 거치며 쌓이는 것으로 해석한다. 긴 컨텍스트 에이전트가 가장 빨리 떨어졌고, 외부 메모리와 RAG는 앞 세션 정보를 다시 꺼내 주어 더 천천히 떨어졌다.</li>
+<li>외부 메모리가 지연이 가장 컸고, 긴 컨텍스트 에이전트가 가장 빨랐다.</li>
+</ul></div>
+
+<h3>6.9 LongMemEval-V2</h3>
+<p class="src">Di Wu 외 (UCLA), arXiv 2605.12493</p>
+<p>LongMemEval 저자들이 에이전트 쪽으로 옮긴 후속판이다. 전문 웹 환경에서 에이전트가 쌓은 경험을 바탕으로, 새로 온 사람이 아니라 "경험 많은 동료"처럼 그 환경을 아는지 묻는다.</p>
+<ul>
+<li><b>다섯 능력</b>: 정적 상태 회상, 동적 상태 추적, 작업 흐름 지식, 환경의 함정 알기, 전제가 틀린 질문 알아채기.</li>
+<li><b>규모</b>: 451문항. Small은 궤적 100개(약 2,500만 토큰), Medium은 약 500개(약 1.15억 토큰). 기록 없이 푼 최신 LLM은 최대 14.1%였다.</li>
+<li><b>결과</b>: 논문의 AgentRunbook-C가 평균 72.5%(Small 74.9%, Medium 70.1%), Codex(GPT-5.4-mini) 그대로는 69.3%, 가장 좋은 RAG는 48.5%였다. Hatchery는 자기 시스템이 79.8%로 AgentRunbook-C 81.2%보다 조금 낮다고 보고했다(1.4의 ※ 참고). 두 시스템 모두 원본 기록을 에이전트가 검색하는 방식이라, "원본 검색이 진 벤치마크"로 읽으면 안 된다.</li>
+</ul>
+
+<h3>6.10 그 밖의 벤치마크와 통합 평가</h3>
+<div class="tw"><table>
+<tr><th>이름</th><th>내용</th></tr>
+<tr><td>Continual Learning Bench</td><td>작업을 반복하며 경험에서 배우는 능력. Hatchery는 SQL 에피소드 40개 변형, Anthropic은 1.0 데이터베이스 과제를 썼다(1.5, 4.3)</td></tr>
+<tr><td>Proced-Mem (ICLR 2026)</td><td>절차 기억 검색만 떼어 평가. ALFWorld와 실제 컴퓨터 환경(OSWorld)</td></tr>
+<tr><td>OmniMemBench (NeurIPS 2026)</td><td>이미지, 소리, 영상이 섞인 여러 세션 대화의 장기 기억. 캐릭터 103명, 문항 6,655개, 과제 8종</td></tr>
+<tr><td>LMEB</td><td>긴 기억 검색에 쓰는 임베딩 모델 자체를 평가</td></tr>
+<tr><td>DolphinBench</td><td>대화 기록(약 50만 토큰, 3,400세션)에 대한 600개 과제로 회상과 선호 전이를 본다. 리더보드에 메모리 시스템별 점수와 비용이 함께 나온다(Hatchery 글 기준)</td></tr>
+</table></div>
+<p><b>OmniMemEval</b>(MemOS 팀)은 벤치마크가 아니라 통합 평가 틀이다. 메모리 제품마다 공개 결과의 모델, 프롬프트, 검색 설정, 컨텍스트 길이, 채점 기준이 달라 재현과 비교가 어렵다는 문제에서 출발했다. Mem0, Zep, Letta, Supermemory 등 메모리 시스템 14개를 두 에이전트 환경(OpenClaw, Hermes)과 벤치마크 10개에서 같은 조건으로 다시 평가했다. 2.5의 Mnemon이 비교 기준으로 쓴 것이 이 재평가 수치다(답변 모델 gpt-4.1-mini, 채점 모델 gpt-4o-mini). 다만 MemOS를 만든 팀이 낸 평가라는 점은 감안해야 한다.</p>
+
+<h3>6.11 점수를 읽을 때 확인할 것</h3>
+<div class="box warn"><span class="t">체크리스트</span><ol>
+<li><b>문항 범위</b>: LoCoMo가 1,540문항 기준인가, 1,986문항 기준인가. LongMemEval이 정리판 500문항인가.</li>
+<li><b>모델</b>: 답변 모델과 채점 모델이 무엇인가. 같은 벤치마크도 채점 모델만 바뀌면 1~2포인트 이상 차이가 난다.</li>
+<li><b>길이</b>: 기록이 답변 모델의 컨텍스트 창보다 긴가. 짧으면 메모리가 아니라 컨텍스트 관리 시험이다(LongMemEval-S 비판).</li>
+<li><b>대상</b>: 대화 회상인가, 에이전트 작업인가. LoCoMo 고득점이 작업 성과를 보장하지 않는다(MemoryArena).</li>
+<li><b>기준선</b>: 긴 컨텍스트 기준선과 비교했나. 에이전트 쪽 벤치마크에서는 메모리 시스템이 이를 못 이기는 경우가 많았다(AMA-Bench, MemoryArena).</li>
+<li><b>출처</b>: 직접 잰 값인가, 회사 발표인가, 통합 재평가인가. 같은 시스템도 출처마다 숫자가 다르다(LongMemEval-V2의 AgentRunbook-C).</li>
+<li><b>유형 이름</b>: 유형별 점수를 비교할 때는 이름보다 문항 수로 맞춰 본다(LoCoMo 번호 혼선).</li>
+</ol></div>
+<p>Penfield는 제대로 된 장기 메모리 벤치마크의 조건으로 여섯 가지를 제안했다. 코퍼스가 컨텍스트 창보다 클 것, 시스템과 채점에 현세대 모델을 쓸 것, 채점 모델의 신뢰도를 일부러 틀린 답으로 검증할 것, 현실적인 다중 턴 입력을 쓸 것, 평가 파이프라인을 표준화하거나 전부 공개할 것, 정답지를 검증할 것.</p>
+</section>
+<section id="s7">
+<h2><span class="n">7</span>종합: 2026년의 설계 원칙</h2>
+<div class="stage"><b>이 장의 무대.</b> 1~6장을 합쳐 정리했다. 그림과 판단표는 원문들의 결과를 이 노트가 묶은 것이며, 어느 한 논문의 주장은 아니다.</div>
+<div class="summary"><b>핵심.</b> 원본은 바닥에 그대로 두고, 정리한 것은 그 위에 원본을 가리키는 층으로 쌓는다. 아래층일수록 정확하고 되돌릴 수 있으며, 위층일수록 빠르지만 틀리면 고치기 어렵다.</div>
+
+<figure>
+<svg viewBox="0 0 760 420" role="img" aria-label="에이전트 메모리 3층 구조: 바닥은 불변 원본 로그, 그 위에 인덱스와 skill, 맨 위에 가중치 메모리">
+  <defs><marker id="am-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink-2)"/></marker></defs>
+  <g>
+    <rect x="24" y="20" width="712" height="84" rx="8" fill="var(--sheet)" stroke="var(--rule)" stroke-width="1.25"/>
+    <text x="44" y="48" font-size="15" font-weight="700" fill="var(--ink)">내부층 · 가중치 · KV/latent 메모리</text>
+    <text x="44" y="72" font-size="13.5" fill="var(--ink)">경험을 LoRA 가중치나 압축된 KV에 직접 기록 (TMEM, TTT-E2E, LCLM)</text>
+    <text x="44" y="92" font-size="12.5" fill="var(--ink-2)">빠르고 컨텍스트를 쓰지 않지만, 한 번 섞이면 꺼내거나 지울 수 없다 · 연구 단계</text>
+  </g>
+  <g>
+    <rect x="24" y="160" width="712" height="84" rx="8" fill="var(--sheet)" stroke="var(--rule)" stroke-width="1.25"/>
+    <text x="44" y="188" font-size="15" font-weight="700" fill="var(--ink)">중간층 · L0 핫 캐시 + L1 인덱스 · skill · wiki</text>
+    <text x="44" y="212" font-size="13.5" fill="var(--ink)">원본을 대체하지 않고 가리키는 포인터 (Mnemon 인덱스, dreaming 노트, AutoMEM 인덱스)</text>
+    <text x="44" y="232" font-size="12.5" fill="var(--ink-2)">언제 정리할지는 학습된 정책이나 명시적 관문이 정한다 · 출처 링크 필수</text>
+  </g>
+  <g>
+    <rect x="24" y="300" width="712" height="84" rx="8" fill="var(--signal-soft)" stroke="var(--signal)" stroke-width="2"/>
+    <text x="44" y="328" font-size="15" font-weight="700" fill="var(--ink)">원본층 · L2 불변 이벤트 로그 (트랜스크립트)</text>
+    <text x="44" y="352" font-size="13.5" fill="var(--ink)">가공 없이 쌓은 원문. 질문이 온 뒤 SQL · grep · BM25로 찾는다</text>
+    <text x="44" y="372" font-size="12.5" fill="var(--ink-2)">정확성 · 감사 · 삭제 · 오염 추적이 모두 여기에 기댄다</text>
+  </g>
+  <g fill="none" stroke="var(--ink-2)" stroke-width="1.25">
+    <path d="M150 160V104" marker-end="url(#am-arrow)"/>
+    <path d="M150 300V244" marker-end="url(#am-arrow)"/>
+    <path d="M610 244V300" marker-end="url(#am-arrow)"/>
+  </g>
+  <text x="162" y="137" font-size="12" fill="var(--ink-2)">학습 · 흡수</text>
+  <text x="162" y="277" font-size="12" fill="var(--ink-2)">정리 (오프라인 · 관문)</text>
+  <text x="598" y="277" font-size="12" text-anchor="end" fill="var(--ink-2)">출처 참조</text>
+</svg>
+<figcaption>Hatchery의 L0/L1/L2, Anthropic의 메모리 계층, 5.1의 가중치 메모리를 한 그림에 합친 것. 화살표는 정보가 만들어지는 방향(위로)과 확인하러 돌아가는 방향(아래로)이다.</figcaption>
+</figure>
+
+<h3>7.1 정리가 이득인 때와 손해인 때</h3>
+<div class="tw"><table>
+<tr><th>상황</th><th>정리 (dreaming·wiki·통합)</th><th>근거</th></tr>
+<tr><td>같은 코퍼스에 비슷한 질문이 반복된다</td><td>이득</td><td>Sleep-time(질문 예측 가능성), Anthropic Stainless(검색 53% → 검색+wiki 61%)</td></tr>
+<tr><td>여러 문서를 엮어 판단해야 한다</td><td>이득</td><td>Anthropic Harvey 합병 질문(검색 73% → wiki 87%)</td></tr>
+<tr><td>약한 모델을 쓴다</td><td>이득</td><td>Hatchery CL-Bench(Sonnet 5.5 +0.227)</td></tr>
+<tr><td>반복되는 실수와 작업 절차를 뽑는다</td><td>이득</td><td>Auto-Dreamer, skill 서베이, Anthropic(Opus 5가 규칙·검증·경고를 기록)</td></tr>
+<tr><td>원본에서 글자로 바로 찾히는 일회성 조회</td><td>이득 없음</td><td>Anthropic Harvey(단일 문서 과제), Hatchery, Sleep-time</td></tr>
+<tr><td>가장 강한 모델</td><td>이득 없음</td><td>Hatchery CL-Bench(Opus 5.5 −0.011)</td></tr>
+<tr><td>LLM이 매 상호작용 뒤 자동으로 고쳐 쓴다</td><td>손해</td><td>Useful Memories Become Faulty(효용 하락, 기본 보존 대비 정확도 절반)</td></tr>
+<tr><td>여러 에이전트가 한 표에 동시에 쓴다</td><td>손해</td><td>Anthropic 계약 조건 실험(사실 57개 중 16개 누락)</td></tr>
+<tr><td>신뢰할 수 없는 입력이 메모리로 들어온다</td><td>위험</td><td>메모리 오염 연구들(한 번의 쓰기로 지속 영향)</td></tr>
+</table></div>
+
+<h3>7.2 기억할 원칙 다섯 가지</h3>
+<ol>
+<li><b>원본은 지우지도 고치지도 않는다.</b> 틀린 노트를 바로잡는 근거(달맞이산), 오염을 추적하는 근거(Trojan Hippo), 강한 모델이 직접 찾는 재료(Hatchery)가 모두 원본이다.</li>
+<li><b>정리한 결과는 원본을 대체하지 않고 가리킨다.</b> Mnemon의 인덱스, AutoMEM의 인덱스 조회, Anthropic의 "검색 위에 wiki"가 모두 이 형태다.</li>
+<li><b>정리는 매번 하지 않는다.</b> 관문을 두거나 학습된 정책이 시점을 정한다(Useful Memories, Auto-Dreamer, MemCon).</li>
+<li><b>원본에 없는 것을 정리한다.</b> 다시 볼 수 있는 상태보다 계획, 반복 실수, 절차가 가치 있다(포켓몬 Fable 5, skill).</li>
+<li><b>주입되는 층은 작게 둔다.</b> 매 세션 통째로 넣는 설명은 비용만 늘리기 쉽다(AGENTS.md 연구, Anthropic MEMORY.md 권고).</li>
+</ol>
+<div class="box warn"><span class="t">아직 열린 질문</span><ul>
+<li>L0/L1/L2 구조 자체는 누구도 그대로 구현해 평가하지 않았다. AutoMEM과 Mnemon이 가장 가까운 실험이다.</li>
+<li>대부분의 결과가 대화나 텍스트 환경에서 나왔다. 실제 에이전트 작업에서는 어떤 텍스트 메모리도 학습된 정책을 따라잡지 못했다(2.4).</li>
+<li>가중치 메모리와 원본 로그를 어떻게 함께 운영할지(삭제 요청이 오면?)는 답이 없다.</li>
+<li>공유 메모리에서 모순되는 기억을 누가 어떻게 정리할지는 업계에서도 미해결이다.</li>
+</ul></div>
+</section>
+
+<section id="s8">
+<h2><span class="n">8</span>복습 질문</h2>
+<p>답은 펼쳐서 확인한다.</p>
+<details><summary>1. Hatchery가 압축을 쿼리 시점으로 미뤄야 한다고 보는 이유는?</summary><p>무엇이 필요할지는 질문이 온 뒤에야 알 수 있다. 저장할 때 압축하면 나중에 필요할 정보를 미리 버리게 된다. (1.1, 1.2)</p></details>
+<details><summary>2. Hatchery 표에서 Raw logs가 다른 시스템과 가장 다른 점은?</summary><p>encoding과 consolidation이 없고, 판단을 모두 검색 시점의 closed-loop(에이전트가 FTS5·SQL로 찾아보고 다시 찾기)로 미룬다. (1.2)</p></details>
+<details><summary>3. 모델이 좋아질수록 원본 검색의 이득이 커지는 근거는?</summary><p>같은 도구에서 모델만 바꿨을 때 BEAM-10M이 53.2% → 67.0%(+13.8)로, 기록이 길수록 향상 폭이 컸다. 정리된 메모리는 만든 시점의 모델 수준에 묶인다. (1.4)</p></details>
+<details><summary>4. L0, L1, L2는 각각 무엇이고, 어떤 비유로 이해할 수 있나?</summary><p>L0 핫 캐시(찾을 필요 없는 미리 계산한 값), L1 인덱스(원본 위치를 가리키는 포인터), L2 불변 로그(진실의 소스). CPU 캐시 계층처럼 자주 쓰는 것은 가까이 두되 원본은 버리지 않는다. (1.6)</p></details>
+<details><summary>5. "Useful Memories Become Faulty"는 성능 저하의 원인을 어디로 지목했나?</summary><p>경험이 아니라 통합 단계. 같은 궤적도 갱신 주기에 따라 다른 메모리가 됐고, 원본을 기본 보존하면 강제 통합보다 정확도가 2배였다. (2.1)</p></details>
+<details><summary>6. AACL 2026 연구에서 DCI-Lite보다 AutoMEM이 나았던 이유는?</summary><p>에이전트가 조종하는 원문 검색에 골라 쓰는 인덱스 조회를 더했기 때문이다. 인덱스 조회를 빼면 AutoMEM은 DCI-Lite로 돌아간다. (2.4)</p></details>
+<details><summary>7. Mnemon에서 System 1과 System 2는 각각 무엇을 맡나?</summary><p>System 2(LLM)는 검색 계획, System 1(Jev)은 검색된 기록마다 필요한지·아직 유효한지를 빠르게 판단한다. 쓸 때는 아무것도 정하지 않는다. (2.5)</p></details>
+<details><summary>8. Sleep-time compute가 효과적인 조건은?</summary><p>사용자 질문을 예측할 수 있을 때. 같은 맥락에 관련 질문이 여러 개 오면 질문당 비용이 2.5배 줄었고, 일회성 질문에는 낭비다. (3.1)</p></details>
+<details><summary>9. Auto-Dreamer는 2.1의 비판을 어떻게 피했나?</summary><p>수집과 정리를 분리해 정리만 따로 학습시켰고, 통합기가 원본 궤적을 다시 읽을 수 있게 했다. 보상에서 쓸모 있는 항목을 반사실적으로 측정했다. (3.2)</p></details>
+<details><summary>10. Anthropic Stainless 실험에서 "13% → 48%"만 인용하면 왜 오해가 생기나?</summary><p>그 수치는 wiki만 쓴 경우이고 검색만 쓴 53%보다 낮다. 가장 좋은 것은 검색 위에 wiki를 얹은 61%였다. (4.3)</p></details>
+<details><summary>11. 포켓몬 실험에서 Fable 5가 Sonnet 3.7보다 적게 저장하고도 잘한 이유는?</summary><p>화면에서 다시 볼 수 있는 상태(돈, 위치)는 저장하지 않고, 화면에 없는 전략과 계획만 저장했다. Sonnet 3.7의 많은 파일은 게임 상태가 바뀌며 금방 낡았다. (4.3)</p></details>
+<details><summary>12. Anthropic의 권고 중 Hatchery와 사실상 같은 것은?</summary><p>트랜스크립트 검색을 기반으로 삼고 wiki 같은 표현은 그 위에 얹으라는 것. 둘 다 원본을 기반으로 둔다. (4.4, 4.6)</p></details>
+<details><summary>13. 메모리 오염이 프롬프트 인젝션보다 위험한 이유는?</summary><p>한 번만 쓰이면 이후 모든 세션에 영향을 준다. 기존 프롬프트 인젝션 방어로는 다 막지 못했다. (5.2)</p></details>
+<details><summary>14. 가중치 기반 메모리의 근본적 약점은?</summary><p>되돌릴 수 없다. 관찰이 한 번 섞이면 다시 꺼내거나 지울 수 없어 감사·삭제가 어렵다. (5.1)</p></details>
+<details><summary>15. AGENTS.md 연구에서 에이전트가 지시를 잘 따랐는데도 성과가 오르지 않은 이유는?</summary><p>지시를 따른 결과 탐색·테스트·파일 순회가 늘어 비용만 20% 넘게 올랐다. 추가 요구사항과 중복 개요가 탐색 범위를 넓혔다. (5.4)</p></details>
+<details><summary>16. 지금 가장 많이 쓰는 메모리 벤치마크 두 개와, 각각의 대표적인 약점은?</summary><p>LoCoMo와 LongMemEval-S. LoCoMo는 정답지의 6.4%가 틀렸고 채점 모델이 모호한 오답을 많이 통과시킨다. LongMemEval-S는 문항당 약 11.5만 토큰이라 요즘 모델의 창에 통째로 들어가 컨텍스트 관리 시험이 됐다. (6.2, 6.3)</p></details>
+<details><summary>17. MemoryAgentBench에서 가장 어려웠던 역량과 그 의미는?</summary><p>선택적 망각. 모든 방법이 다중 홉 문항에서 최대 7%였다. 기억을 고치는 일 자체가 어렵다는 뜻이고, 매번 고쳐 쓰는 메모리는 매번 틀릴 기회를 만든다. (6.5)</p></details>
+<details><summary>18. 에이전트 작업형 벤치마크(AMA-Bench, MemoryArena)가 공통으로 보여 준 것은?</summary><p>메모리 시스템이 긴 컨텍스트 기준선을 꾸준히 이기지 못했다. LoCoMo 고득점 시스템도 연쇄 과제에서는 성적이 나빴고, 손실이 생기는 메모리 구성과 유사도 검색이 성능을 깎았다. (6.7, 6.8)</p></details>
+</section>
+
+<section id="s9">
+<h2><span class="n">9</span>출처</h2>
+<h3>출발점</h3>
+<ul class="sources">
+  <li><a href="https://hatchery.build/blog/the-bitter-lesson-for-agent-memory">The bitter lesson for agent memory</a> (Arjun Kumar, Hatchery, 2026-12-02)</li>
+</ul>
+<h3>원본 검색 쪽</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/2605.12978">Useful Memories Become Faulty When Continuously Updated by LLMs</a> (Zhang 외, arXiv 2605.12978, NeurIPS 2026)</li>
+  <li><a href="https://arxiv.org/abs/2605.26667">MemFail</a> (arXiv 2605.26667)</li>
+  <li><a href="https://www.letta.com/blog/benchmarking-ai-agent-memory">Benchmarking AI Agent Memory: Is a Filesystem All You Need?</a> (Letta, 2025-08-12)</li>
+  <li><a href="https://arxiv.org/abs/2605.15184">Is Grep All You Need? How Agent Harnesses Reshape Agentic Search</a> (Sen 외, arXiv 2605.15184)</li>
+  <li><a href="https://arxiv.org/abs/2603.15599">SmartSearch: How Ranking Beats Structure for Conversational Memory Retrieval</a> (Derehag, Calva, Ghiurau, arXiv 2603.15599)</li>
+  <li><a href="https://aclanthology.org/2026.aacl-long.211.pdf">Exploring Cross-Scenario Generality of Agentic Memory Systems: Diagnostics and a Strong Baseline</a> (Chen 외, AACL 2026)</li>
+  <li><a href="https://arxiv.org/abs/2609.36059">Mnemon: Raw Records, Fast Judgments, Slow Thoughts</a> (Guangren Wang, arXiv 2609.36059)</li>
+</ul>
+<h3>통합·학습 쪽</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/2504.13171">Sleep-time Compute: Beyond Inference Scaling at Test-time</a> (Lin 외, Letta·UC Berkeley, arXiv 2504.13171)</li>
+  <li><a href="https://arxiv.org/abs/2605.20616">Auto-Dreamer: Learning Offline Memory Consolidation for Language Agents</a> (Ye 외, arXiv 2605.20616, NeurIPS 2026)</li>
+  <li><a href="https://arxiv.org/abs/2607.13591">Memory as a Controlled Process: Learned Adaptive Memory Management for LLM Agents</a> (Jiang 외, arXiv 2607.13591)</li>
+  <li><a href="https://aclanthology.org/2026.acl-long.583.pdf">Memory-R1</a> (ACL 2026)</li>
+  <li><a href="https://arxiv.org/abs/2509.25911">Mem-α: Learning Memory Construction via Reinforcement Learning</a> (arXiv 2509.25911)</li>
+  <li><a href="https://arxiv.org/abs/2601.01885">Agentic Memory (AgeMem)</a> (arXiv 2601.01885)</li>
+  <li><a href="https://arxiv.org/abs/2602.06052">A Survey of Agent Memory in the Second Half</a> (Huang 외, arXiv 2602.06052)</li>
+  <li><a href="https://arxiv.org/abs/2605.07358">A Comprehensive Survey on Agent Skills</a> (Zhou 외, arXiv 2605.07358)</li>
+</ul>
+<h3>Dreaming</h3>
+<ul class="sources">
+  <li><a href="https://www.anthropic.com/engineering/components-of-agent-memory">The components of agent memory</a> (Anthropic, 2026-11-06)</li>
+  <li><a href="https://www.neowin.net/news/openai-is-rolling-out-a-major-upgrade-to-chatgpt-memory/">OpenAI is rolling out a major upgrade to ChatGPT memory</a> (Neowin, 2026-06-05)</li>
+</ul>
+<h3>가중치·KV 메모리</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/2606.04536">Scaling Self-Evolving Agents via Parametric Memory (TMEM)</a> (Ren 외, arXiv 2606.04536)</li>
+  <li><a href="https://developer.nvidia.com/blog/reimagining-llm-memory-using-context-as-training-data-unlocks-models-that-learn-at-test-time">Reimagining LLM Memory: Using Context as Training Data (TTT-E2E)</a> (NVIDIA)</li>
+  <li><a href="https://arxiv.org/abs/2602.05085">Locas: Locally-Supported Parametric Memories</a> (arXiv 2602.05085)</li>
+  <li><a href="https://arxiv.org/abs/2606.09659">End-to-End Context Compression at Scale (Latent Context Language Models)</a> (Li 외, arXiv 2606.09659)</li>
+  <li><a href="https://arxiv.org/abs/2606.30306">Always-On Agents: A Survey of Persistent Memory, State, and Governance in LLM Agents</a> (arXiv 2606.30306)</li>
+  <li><a href="https://arxiv.org/abs/2603.01761">Modular Memory is the Key to Continual Learning Agents</a> (Dorovatas 외, arXiv 2603.01761)</li>
+</ul>
+<h3>보안</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/2606.04329">From Untrusted Input to Trusted Memory: A Systematic Study of Memory Poisoning Attacks in LLM Agents</a> (Dash 외, arXiv 2606.04329)</li>
+  <li><a href="https://arxiv.org/abs/2605.01970">Trojan Hippo Bench: A Dynamic Benchmark for Persistent Memory Attacks and Defenses in LLM Agents</a> (Das 외, arXiv 2605.01970)</li>
+  <li><a href="https://arxiv.org/abs/2605.15338">Hidden in Memory: Sleeper Memory Poisoning in LLM Agents</a> (arXiv 2605.15338)</li>
+  <li><a href="https://arxiv.org/abs/2607.14651">MemPoison</a> (arXiv 2607.14651)</li>
+</ul>
+<h3>팀 공유·코딩 에이전트</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/2606.19911">Multi-Agent Transactive Memory</a> (Kim 외, arXiv 2606.19911)</li>
+  <li><a href="https://arxiv.org/abs/2602.05965">Learning to Share: Selective Memory for Efficient Parallel Agentic Systems</a> (Fioresi 외, arXiv 2602.05965)</li>
+  <li><a href="https://venturebeat.com/data/tencents-team-memory-shares-ai-agent-memory-across-a-team-with-no-governance-yet-for-when-its-wrong">Tencent's Team Memory shares AI agent memory across a team</a> (VentureBeat)</li>
+  <li><a href="https://arxiv.org/abs/2602.11988">Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?</a> (Gloaguen 외, arXiv 2602.11988)</li>
+  <li><a href="https://aclanthology.org/2026.realm-1.5/">Do Context Files Help Coding Agents? A Two-Agent Ablation Study on Real Repositories</a> (Khatri, REALM 2026)</li>
+</ul>
+<h3>벤치마크</h3>
+<ul class="sources">
+  <li><a href="https://arxiv.org/abs/2605.12493">LongMemEval-V2: Evaluating Long-Term Agent Memory Toward Experienced Colleagues</a> (Wu 외, UCLA, arXiv 2605.12493)</li>
+  <li><a href="https://arxiv.org/abs/2510.27246">Beyond a Million Tokens: Benchmarking and Enhancing Long-Term Memory in LLMs (BEAM)</a> (Tavakoli 외, ICLR 2026)</li>
+  <li><a href="https://arxiv.org/abs/2602.22769">AMA-Bench: Evaluating Long-Horizon Memory for Agentic Applications</a> (arXiv 2602.22769)</li>
+  <li><a href="https://arxiv.org/abs/2402.17753">Evaluating Very Long-Term Conversational Memory of LLM Agents (LoCoMo)</a> (Maharana 외, ACL 2024)</li>
+  <li><a href="https://arxiv.org/abs/2410.10813">LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory</a> (Wu 외, ICLR 2025)</li>
+  <li><a href="https://arxiv.org/abs/2511.03506">HaluMem: Evaluating Hallucinations in Memory Systems of Agents</a> (Chen 외, EMNLP 2026)</li>
+  <li><a href="https://arxiv.org/abs/2602.16313">MemoryArena</a> (He 외, arXiv 2602.16313)</li>
+  <li><a href="https://arxiv.org/abs/2602.10715">LoCoMo-Plus: Beyond-Factual Cognitive Memory Evaluation Framework for LLM Agents</a> (Li 외, arXiv 2602.10715)</li>
+  <li><a href="https://penfieldlabs.substack.com/p/we-audited-locomo-64-of-the-answer">We audited LoCoMo: 6.4% of the answer key is wrong</a> (Penfield, 2026-04-08)</li>
+  <li><a href="https://iclr.cc/virtual/2026/10021288">Proced-Mem: Benchmarking Procedural Memory Retrieval in Language Agents across Domains</a> (ICLR 2026)</li>
+  <li><a href="https://neurips.cc/virtual/2026/poster/138886">OmniMemBench: Towards Scalable Evaluation of Long-Term Omni-Modal Agent Memory</a> (NeurIPS 2026)</li>
+  <li><a href="https://arxiv.org/abs/2603.12572">LMEB: Long-horizon Memory Embedding Benchmark</a> (Zhao 외, arXiv 2603.12572)</li>
+  <li><a href="https://juejin.cn/post/7662194686455349258">OmniMemEval 통합 평가 소개</a> (MemOS 팀, 중국어)</li>
+  <li><a href="https://arxiv.org/abs/2608.21690">Context as an Environment: Programmatic Context Management for Long-Horizon Agents (Scroll)</a> (arXiv 2608.21690)</li>
+  <li><a href="https://arxiv.org/abs/2507.05257">MemoryAgentBench: Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions</a> (Hu, Wang, McAuley, arXiv 2507.05257)</li>
+</ul>
+<p class="src">개인 학습 노트이며 2026년 12월 19일 기준이다. 수치는 각 원문 기준이고, 원문에서 확인하지 못한 값은 ※로 표시했다. 해석과 비유, 7장의 종합은 정리한 쪽의 것이다. 같은 저장소의 <a href="../large-scale-search/">「검색은 규모에서 갈린다」</a>, <a href="../jev-study/">「Jev 완전 해부」</a>와 함께 읽으면 좋다.</p>
+</section>
+
+</div>
+</main>
+</div>
+<script>
+(function(){
+  var root=document.documentElement, btn=document.getElementById('themeBtn');
+  try{var s=localStorage.getItem('agent-memory-theme'); if(s) root.setAttribute('data-theme',s);}catch(e){}
+  btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next=dark?'light':'dark'; root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-memory-theme',next);}catch(e){}
+  });
+  var toc=document.getElementById('toc'), mb=document.getElementById('menuBtn');
+  mb.addEventListener('click',function(){var o=toc.classList.toggle('open');mb.setAttribute('aria-expanded',o);});
+  toc.addEventListener('click',function(e){if(e.target.closest('a')){toc.classList.remove('open');mb.setAttribute('aria-expanded','false');}});
+  var links=[].slice.call(toc.querySelectorAll('a')), map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){links.forEach(function(l){l.classList.remove('active')});var a=map[en.target.id];if(a)a.classList.add('active');}});},{rootMargin:'-20% 0px -70% 0px'});
+    document.querySelectorAll('section[id]').forEach(function(s){io.observe(s);});
+  }
+})();
+</script>
+</body>
+</html>
